@@ -99,8 +99,7 @@
     <string name="show_current_tag">Aktuelle Sendung</string>
     <string name="show_rate_title">Wie gefällt dir die aktuelle Sendung?</string>
     <string name="show_rate_submit">Sendung bewerten</string>
-    <string name="show_playlist_title">Alle Titel der Sendung</string>
-    <string name="show_no_tracks">Noch keine Titel gespielt</string>
+    <string name="show_playlist_title">Zuletzt gespielte Songs</string>    <string name="show_no_tracks">Noch keine Titel gespielt</string>
     <string name="show_no_show">Aktuell keine Sendung</string>
 
 

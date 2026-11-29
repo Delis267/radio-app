@@ -72,7 +72,10 @@ fun ShowScreen(
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .verticalScroll(rememberScrollState()),
     ) {
-        ShowHeader(state.show)
+        ShowHeader(
+            show = state.show,
+            latestTrack = state.playlist.lastOrNull(),
+        )
 
         Column(
             modifier = Modifier.padding(20.dp),
@@ -140,40 +143,66 @@ fun ShowScreen(
 }
 
 @Composable
-private fun ShowHeader(show: Show?) {
+private fun ShowHeader(
+    show: Show?,
+    latestTrack: PlayedTrack?,
+) {
     HeroContainer {
-        LiveTag(
-            text = stringResource(R.string.show_current_tag),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+            ) {
+                LiveTag(
+                    text = stringResource(R.string.show_current_tag),
+                )
 
-        Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(18.dp))
 
-        HeroTitle(
-            title = show?.title
-                ?: stringResource(R.string.show_no_show),
-            showLine = true,
-        )
+                HeroTitle(
+                    title = show?.title
+                        ?: stringResource(R.string.show_no_show),
+                    showLine = true,
+                )
 
-        if (show != null) {
-            Spacer(Modifier.height(14.dp))
+                if (show != null) {
+                    Spacer(Modifier.height(14.dp))
 
-            Text(
-                text = "${formatTime(show.startsAt.toEpochMilliseconds())} – " +
-                        "${formatTime(show.endsAt.toEpochMilliseconds())} Uhr",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+                    Text(
+                        text = "${formatTime(show.startsAt.toEpochMilliseconds())} – " +
+                                "${formatTime(show.endsAt.toEpochMilliseconds())} Uhr",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+
+            latestTrack?.let { played ->
+                CoverImage(
+                    coverUrl = played.track.coverUrl,
+                    modifier = Modifier.size(124.dp),
+                    iconSize = 40.dp,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun PlaylistItem(played: PlayedTrack) {
+private fun PlaylistItem(
+    played: PlayedTrack,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CoverImage(played.track.coverUrl, modifier = Modifier.size(48.dp))
+        CoverImage(
+            coverUrl = played.track.coverUrl,
+            modifier = Modifier.size(48.dp),
+        )
 
         Column(
             modifier = Modifier.weight(1f),
