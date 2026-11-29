@@ -217,7 +217,7 @@ private fun HostProfileScreenPreview() {
         HostProfileScreen(
             state =
                 HostProfileUiState(
-                    host = Host("elise", "Elise Müller", "Kurzer Text über Elise.", photoUrl = null),
+                    host = Host("elise", "Elise Müller", "Kurzer Text über Elise.", photoUrl = null, email = "elise@radio-app.test"),
                     rating = 4,
                 ),
             onRate = {},
@@ -235,7 +235,7 @@ private fun HostProfileScreenSubmittedPreview() {
         HostProfileScreen(
             state =
                 HostProfileUiState(
-                    host = Host("elise", "Elise Müller", "Kurzer Text über Elise.", photoUrl = null),
+                    host = Host("elise", "Elise Müller", "Kurzer Text über Elise.", photoUrl = null, email = "elise@radio-app.test"),
                     submitted = true,
                 ),
             onRate = {},

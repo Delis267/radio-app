@@ -7,13 +7,16 @@
     <string name="login_password_label">Passwort</string>
     <string name="login_submit">Anmelden</string>
     <string name="login_error_invalid_credentials">E-Mail oder Passwort ist falsch</string>
-    <string name="login_error_unknown">Anmeldung fehlgeschlagen. Bitte später erneut versuchen.</string>
 
     <!-- Navigationsleiste -->
     <string name="nav_now_playing">Live</string>
     <string name="nav_show">Sendung</string>
     <string name="nav_host">Moderation</string>
     <string name="nav_song_request">Songwunsch</string>
+    <string name="nav_moderator_live">Live</string>
+    <string name="nav_moderator_requests">Wünsche</string>
+    <string name="nav_moderator_shows">Sendungen</string>
+    <string name="nav_moderator_profile">Moderation</string>
 
     <!-- Bildschirmtitel -->
     <string name="now_playing_title">Jetzt läuft</string>

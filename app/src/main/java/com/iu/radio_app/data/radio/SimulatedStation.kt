@@ -47,6 +47,8 @@ class SimulatedStation(
 
     override val catalog: List<Track> get() = CATALOG
 
+    override val hosts: List<Host> get() = HOSTS
+
     /** Wartet kurz wie bei einer Anfrage an einen echten Sender, damit die App ihren Ladezustand zeigt. */
     override suspend fun search(query: String): Result<List<Track>> {
         delay(SEARCH_LATENCY)
@@ -173,6 +175,7 @@ class SimulatedStation(
                     "Elise ist schon wach, wenn du noch den Snooze-Knopf suchst. Sie bringt dir Wetter, Stau und " +
                         "Ohrwürmer. Gut gelaunt wie sonst niemand vor 7 Uhr. Kaffee hilft, aber Elise hilft mehr.",
                 photoUrl = hostPhoto("elise-mueller"),
+                email = "elise@radio-app.test",
             )
 
         // Platzhalter, bis Name und Beschreibung feststehen
@@ -182,6 +185,7 @@ class SimulatedStation(
                 name = "Tom Berger",
                 description = "Platzhalter: Beschreibung von Tom.",
                 photoUrl = hostPhoto("tom-berger"),
+                email = "tom@radio-app.test",
             )
 
         /** Sendungen in der Reihenfolge, in der sie laufen. Jeder Titel gehört zu genau einer Sendung. */
@@ -217,6 +221,9 @@ class SimulatedStation(
 
         /** Alle Titel, die der Sender spielt und die man sich wünschen kann, in Sendereihenfolge. */
         val CATALOG: List<Track> = SCHEDULE.flatMap { it.playlist }
+
+        /** Alle Moderationen aus dem Sendeplan. */
+        private val HOSTS: List<Host> = SCHEDULE.map { it.host }.distinct()
 
         /** Sendeplätze für einen Durchlauf aller Sendungen. */
         private val CYCLE: Long = CATALOG.size.toLong()
