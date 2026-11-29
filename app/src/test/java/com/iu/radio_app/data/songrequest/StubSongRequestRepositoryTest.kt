@@ -11,6 +11,7 @@ import assertk.assertions.isTrue
 import com.iu.radio_app.data.radio.SimulatedStation
 import com.iu.radio_app.data.radio.runningStation
 import com.iu.radio_app.data.radio.stoppedStation
+import com.iu.radio_app.data.radio.testClock
 import com.iu.radio_app.model.SongRequest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -57,7 +58,7 @@ class StubSongRequestRepositoryTest {
     fun `gespielter Wunsch ist nicht mehr offen und wird gemeldet`() =
         runTest {
             val radio = runningStation()
-            val repository = StubSongRequestRepository(radio, radio.scope)
+            val repository = StubSongRequestRepository(radio, radio.scope, testClock(testScheduler))
             val played = mutableListOf<SongRequest>()
             backgroundScope.launch { repository.playedRequests.collect { played += it } }
             runCurrent() // Erster Titel im Karussell läuft
@@ -76,7 +77,7 @@ class StubSongRequestRepositoryTest {
     fun `nach dem Spielen kann man sich den Titel erneut wuenschen`() =
         runTest {
             val radio = runningStation()
-            val repository = StubSongRequestRepository(radio, radio.scope)
+            val repository = StubSongRequestRepository(radio, radio.scope, testClock(testScheduler))
             runCurrent()
             repository.request("dont-stop-me-now").getOrThrow()
             advanceTimeBy(SimulatedStation.INTERVAL)
