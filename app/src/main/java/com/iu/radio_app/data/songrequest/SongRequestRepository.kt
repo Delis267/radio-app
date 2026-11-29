@@ -17,8 +17,8 @@ interface SongRequestRepository {
     /** Alle Titel mit offenen Wünschen, meistgewünschte zuerst. */
     val requestedTracks: Flow<List<RequestedTrack>>
 
-    /** Meldet eigene Wünsche, sobald sie gespielt wurden. Nur während jemand sammelt, ohne Wiederholung. */
-    val playedRequests: Flow<SongRequest>
+    /** Markiert einen Wunsch als gespielt, danach ist er nicht mehr offen. Firestore löscht ihn später stattdessen (ADR 011). */
+    suspend fun markPlayed(requestId: String)
 }
 
 /** Der Titel ist bereits als offener Wunsch der angemeldeten Person vorhanden. */

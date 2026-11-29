@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 class FakeAuthRepository(
     private val validEmail: String = "test@radio.app",
     private val validPassword: String = "passwort",
+    /** Gesetzt, wenn das gültige Konto eine Moderation ist. */
+    private val hostId: String? = null,
 ) : AuthRepository {
     private val user = MutableStateFlow<User?>(null)
 
@@ -32,7 +34,7 @@ class FakeAuthRepository(
         if (email != validEmail || password != validPassword) {
             return Result.failure(InvalidCredentialsException())
         }
-        return Result.success(User(email).also { user.value = it })
+        return Result.success(User(id = email, email = email, hostId = hostId).also { user.value = it })
     }
 
     override suspend fun signOut() {

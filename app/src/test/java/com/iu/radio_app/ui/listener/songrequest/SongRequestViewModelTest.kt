@@ -11,10 +11,9 @@ import assertk.assertions.isTrue
 import assertk.assertions.prop
 import com.iu.radio_app.MainDispatcherRule
 import com.iu.radio_app.R
-import com.iu.radio_app.data.notification.StubNotificationRepository
+import com.iu.radio_app.data.notification.StubNotificationSettingsRepository
 import com.iu.radio_app.data.radio.stoppedStation
 import com.iu.radio_app.data.songrequest.StubSongRequestRepository
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -27,8 +26,8 @@ class SongRequestViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val station = stoppedStation()
-    private val songRequests = StubSongRequestRepository(station, station.scope)
-    private val notifications = StubNotificationRepository(emptyFlow(), stoppedStation().scope, isAppInForeground = { false }) {}
+    private val songRequests = StubSongRequestRepository(station)
+    private val notifications = StubNotificationSettingsRepository()
     private lateinit var viewModel: SongRequestViewModel
 
     // Erst nach der Rule anlegen, sonst startet viewModelScope ohne Test-Dispatcher
@@ -158,7 +157,7 @@ class SongRequestViewModelTest {
             viewModel.onNotifyChange(true)
             advanceUntilIdle()
 
-            assertThat(notifications.notifyWhenRequestPlayed.first()).isTrue()
+            assertThat(notifications.notifyWhenRequestUpNext.first()).isTrue()
             assertThat(state.notifyWhenPlayed).isTrue()
         }
 }

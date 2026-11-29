@@ -5,7 +5,6 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
-import com.iu.radio_app.model.User
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -35,8 +34,8 @@ abstract class AuthRepositoryContract {
 
             val result = repository.signIn(validEmail, validPassword)
 
-            assertThat(result.getOrNull()).isEqualTo(User(validEmail))
-            assertThat(repository.currentUser.first()).isEqualTo(User(validEmail))
+            assertThat(result.getOrNull()?.email).isEqualTo(validEmail)
+            assertThat(repository.currentUser.first()).isEqualTo(result.getOrNull())
         }
 
     @Test

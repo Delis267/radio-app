@@ -49,7 +49,7 @@ flowchart LR
 
     subgraph FB["Firebase-Projekt radio-app-iu"]
         direction TB
-        AUTH["Authentication, anonym<br/>uid = userId"]
+        AUTH["Authentication, E-Mail und Passwort<br/>uid = userId"]
         RAT[("ratings")]
     end
 
@@ -61,13 +61,15 @@ flowchart LR
     VM --> FRR
     SRR -- "Katalog, Jetzt läuft" --> RR
     NR -- "gespielte Wünsche" --> SRR
-    FRR --> AUTH
+    FRR -- "angemeldete Person" --> AUTH
     FRR --> RAT
     RAT -. "trackId / showId / hostId" .-> ST
 ```
 
 **Simulierter Sender** (`data/radio`)
-- `RadioRepository` liefert laufende Sendung, „Jetzt läuft“, Playlists, Sendungen je Moderation, Katalog und Suche.
+- `RadioRepository` liefert laufende Sendung, „Jetzt läuft“, Playlists, Sendungen je Moderation, Katalog, Suche und die Moderationen.
+- Jede Moderation (`Host`) hat eine E-Mail, z. B. `elise@radio-app.test`. Wer sich damit anmeldet, ist diese Moderation
+  und sieht die Tabs der Moderation, alle anderen sind Hörer:innen. Eine neue Moderation ist ein Commit plus ein Konto in der Console.
 - `SimulatedStation` ist die einzige Implementierung, in beiden Betriebsarten. Sie läuft im `@ApplicationScope`.
 - Startzeitpunkt ist der 1. Januar 2026, 00:00 UTC. Zwei Sendungen mit je fünf Titeln wechseln sich ab.
 - Bilder gehören zu den Senderdaten und liegen in `app/src/main/assets`: Fotos unter `hosts/{hostId}.png`,
@@ -77,12 +79,13 @@ flowchart LR
   Die Fotos sind vorerst Kopien des Platzhalterbilds, Cover gibt es noch keine.
 
 **Firestore** (Projekt `radio-app-iu`)
-- Die App meldet sich beim ersten Zugriff anonym an (`AnonymousUser`). Die `uid` bleibt auf dem Gerät gleich und ist die `userId`.
+- Alle melden sich mit E-Mail und Passwort an (`FirebaseAuthRepository`), Konten gibt es nur über die Firebase Console.
+  Die `uid` des Kontos ist die `userId`, sie bleibt auf jedem Gerät dieselbe.
 - `ratings/{userId}_{targetType}_{targetId}`, Aufbau in `RatingDocument`:
 
   | Feld | Inhalt |
   |---|---|
-  | `userId` | `uid` der anonymen Anmeldung |
+  | `userId` | `uid` des angemeldeten Kontos |
   | `targetType` | `song`, `show` oder `moderation` |
   | `targetId` | `trackId`, `showId` oder `hostId` aus dem Sender |
   | `stars` | 1 bis 5 |
@@ -95,8 +98,24 @@ flowchart LR
   Die Regeln prüfen ID, Felder und Wertebereiche. Alles andere ist gesperrt.
 
 **Betriebsarten** (ADR 003)
-- Bewertungen kommen standardmäßig aus Firestore, mit `radio.stubs=true` aus `StubRatingRepository`.
-- Songwünsche, Vorschläge und Benachrichtigungen kommen in beiden Betriebsarten aus den Stubs.
+- Anmeldung und Bewertungen kommen standardmäßig aus Firebase, mit `radio.stubs=true` aus den Stubs.
+  Der Stub kennt `demo@radio.app` (Hörer:in) und `elise@radio-app.test` (Moderation), beide mit Passwort `demo123`.
+- Songwünsche, Vorschläge und der Schalter für Benachrichtigungen liegen in beiden Betriebsarten in Stubs im Speicher.
+
+**Songwünsche und Benachrichtigung**
+- Die Repositories für Songwünsche speichern nur. Den Ablauf übernimmt `SongRequestWatcher`, egal wo die Wünsche liegen:
+  - Läuft ein gewünschter Titel als Nächstes (`RadioRepository.upNext`), meldet er das einen Titel vorher,
+    damit man das Radio einschalten kann. Bei offener App als Banner, sonst über den Out-Port `UpNextNotifier`
+    als System-Benachrichtigung, wenn eingeschaltet (`NotificationSettingsRepository`).
+    Kommt der Titel schon direkt als Nächstes, erscheint die Meldung sofort nach dem Wünschen.
+  - Läuft der Titel, markiert er den Wunsch als gespielt. Die Regel dafür steht in `SongRequest.isFulfilledBy`.
+- Kein Push über Firebase Cloud Messaging: Senden bräuchte Cloud Functions (Blaze-Tarif) oder einen Service-Account-Schlüssel,
+  und nur die App kennt den Ablauf. Die Meldung kommt deshalb nur, solange der Prozess der App lebt.
+- Ausblick mit einem echten Sender: Der Watcher funktioniert weiter, solange die App läuft, er hängt nur an `RadioRepository`.
+  Für Meldungen bei beendeter App müsste aber ein Backend entscheiden: Es erfährt vom Sender den nächsten Titel,
+  sucht die offenen Wünsche dafür und schickt per FCM eine Nachricht an die Geräte (FCM-Token z. B. unter `users/{uid}`).
+  Das Backend löscht dann auch gespielte Wünsche. In der App bleibt nur das Zeigen über `UpNextNotifier`.
+  „Nur `SimulatedStation` ersetzen“ (siehe Begründung) gilt also für Programm und Katalog, nicht für diese Meldungen.
 
 # Begründung
 Die App wird nie veröffentlicht, alle im Team bauen sie aus Git.

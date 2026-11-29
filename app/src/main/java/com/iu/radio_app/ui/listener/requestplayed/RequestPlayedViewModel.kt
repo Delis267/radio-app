@@ -2,7 +2,7 @@ package com.iu.radio_app.ui.listener.requestplayed
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.iu.radio_app.data.songrequest.SongRequestRepository
+import com.iu.radio_app.data.songrequest.SongRequestWatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -13,12 +13,12 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
-/** Zeigt app-weit einen Banner, sobald ein eigener Wunsch gespielt wird. Gilt unabhängig vom Benachrichtigungs-Schalter. */
+/** Zeigt app-weit einen Banner, sobald ein eigener Wunsch als Nächstes läuft. Gilt unabhängig vom Benachrichtigungs-Schalter. */
 @HiltViewModel
 class RequestPlayedViewModel
     @Inject
     constructor(
-        songRequestRepository: SongRequestRepository,
+        watcher: SongRequestWatcher,
     ) : ViewModel() {
         private val state = MutableStateFlow(RequestPlayedUiState())
         val uiState: StateFlow<RequestPlayedUiState> = state.asStateFlow()
@@ -28,7 +28,7 @@ class RequestPlayedViewModel
         init {
             viewModelScope.launch {
                 // Ein neuer Wunsch ersetzt den angezeigten und startet die Anzeigedauer neu
-                songRequestRepository.playedRequests.collect { request ->
+                watcher.upcoming.collect { request ->
                     state.value = RequestPlayedUiState(request.track)
                     hideJob?.cancel()
                     hideJob =

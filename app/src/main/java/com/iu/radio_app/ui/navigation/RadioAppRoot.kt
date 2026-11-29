@@ -49,31 +49,36 @@ import com.iu.radio_app.ui.listener.requestplayed.RequestPlayedRoute
 import com.iu.radio_app.ui.listener.show.ShowRoute
 import com.iu.radio_app.ui.listener.songrequest.SongRequestRoute
 import com.iu.radio_app.ui.login.LoginRoute
+import com.iu.radio_app.ui.moderator.live.ModeratorLiveRoute
+import com.iu.radio_app.ui.moderator.profile.ModeratorProfileRoute
+import com.iu.radio_app.ui.moderator.requests.ModeratorRequestsRoute
+import com.iu.radio_app.ui.moderator.shows.ModeratorShowsRoute
 
-/** Einstieg der UI: Login, solange niemand angemeldet ist, danach die App mit Navigationsleiste. */
+/** Einstieg der UI: Login, solange niemand angemeldet ist, danach die App mit den Tabs der jeweiligen Rolle. */
 @Composable
 fun RadioAppRoot(viewModel: SessionViewModel = hiltViewModel()) {
-    val isSignedIn by viewModel.isSignedIn.collectAsStateWithLifecycle()
-    // isSignedIn ausgeschaltet fürs testen.
-    when (true) {
-        true -> {
-            System.err.println("Achtung! Login ist manuell deaktiviert.")
-            MainNavigation()
-        }
-        false -> Scaffold(modifier = Modifier.fillMaxSize()) { padding -> LoginRoute(Modifier.padding(padding)) }
-        null -> Unit
+    val session by viewModel.session.collectAsStateWithLifecycle()
+    when (session) {
+        Session.Unknown -> Unit
+        Session.SignedOut -> Scaffold(modifier = Modifier.fillMaxSize()) { padding -> LoginRoute(Modifier.padding(padding)) }
+        Session.Listener -> MainNavigation(TopLevelDestination.listenerTabs, isHost = false, onSignOut = viewModel::signOut)
+        Session.Host -> MainNavigation(TopLevelDestination.moderatorTabs, isHost = true, onSignOut = viewModel::signOut)
     }
 }
 
 @Composable
-private fun MainNavigation() {
-    val backStack = rememberNavBackStack(Destination.NowPlaying)
+private fun MainNavigation(
+    tabs: List<TopLevelDestination>,
+    isHost: Boolean,
+    onSignOut: () -> Unit,
+) {
+    val backStack = rememberNavBackStack(tabs.first().destination)
     // Gemeinsamer Platz für Snackbars aller Screens, erscheint über der Navigationsleiste
     val snackbarHostState = remember { SnackbarHostState() }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        topBar = { TopBar() },
-        bottomBar = { BottomBar(backStack) },
+        topBar = { TopBar(onSignOut) },
+        bottomBar = { BottomBar(tabs, backStack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         // Edge-to-Edge: Android verkleinert das Fenster nicht mehr für die Tastatur, daher selbst Platz lassen,
@@ -102,23 +107,26 @@ private fun MainNavigation() {
                         entry<Destination.Show> { ShowRoute(snackbarHostState) }
                         entry<Destination.HostProfile> { HostProfileRoute(snackbarHostState) }
                         entry<Destination.SongRequest> { SongRequestRoute(snackbarHostState) }
+                        entry<Destination.ModeratorLive> { ModeratorLiveRoute() }
+                        entry<Destination.ModeratorRequests> { ModeratorRequestsRoute() }
+                        entry<Destination.ModeratorShows> { ModeratorShowsRoute() }
+                        entry<Destination.ModeratorProfile> { ModeratorProfileRoute() }
                     },
             )
-            // Über allen Tabs, daher außerhalb von NavDisplay
-            RequestPlayedRoute(modifier = Modifier.align(Alignment.TopCenter))
+            // Über allen Tabs, daher außerhalb von NavDisplay. Nur Hörer:innen wünschen sich Titel
+            if (!isHost) RequestPlayedRoute(modifier = Modifier.align(Alignment.TopCenter))
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TopBar() {
+private fun TopBar(onSignOut: () -> Unit) {
     TopAppBar(
         title = { Image(painterResource(R.drawable.logo_funk), contentDescription = stringResource(R.string.logo_description)) },
         actions = {
-            // Prototyp: Abmelden hat noch keine Funktion
             TextButton(
-                onClick = {},
+                onClick = onSignOut,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
             ) {
                 Text(stringResource(R.string.sign_out))
@@ -130,7 +138,10 @@ private fun TopBar() {
 }
 
 @Composable
-private fun BottomBar(backStack: NavBackStack<NavKey>) {
+private fun BottomBar(
+    tabs: List<TopLevelDestination>,
+    backStack: NavBackStack<NavKey>,
+) {
     val colors = MaterialTheme.colorScheme
     // Aktiver Tab wie in Figma: orange und halbfett statt Pille
     val itemColors =
@@ -142,7 +153,7 @@ private fun BottomBar(backStack: NavBackStack<NavKey>) {
     Column {
         HorizontalDivider()
         NavigationBar(containerColor = colors.surfaceContainerLowest) {
-            TopLevelDestination.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 val selected = backStack.firstOrNull() == tab.destination
                 NavigationBarItem(
                     selected = selected,
