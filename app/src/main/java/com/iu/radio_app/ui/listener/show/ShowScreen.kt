@@ -4,11 +4,13 @@ package com.iu.radio_app.ui.listener.show
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -17,6 +19,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -25,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iu.radio_app.R
 import com.iu.radio_app.model.PlayedTrack
 import com.iu.radio_app.model.Show
+import com.iu.radio_app.ui.components.CoverImage
 import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroTitle
 import com.iu.radio_app.ui.components.LiveTag
@@ -68,7 +72,10 @@ fun ShowScreen(
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .verticalScroll(rememberScrollState()),
     ) {
-        ShowHeader(state.show)
+        ShowHeader(
+            show = state.show,
+            latestTrack = state.playlist.lastOrNull(),
+        )
 
         Column(
             modifier = Modifier.padding(20.dp),
@@ -128,28 +135,49 @@ fun ShowScreen(
 }
 
 @Composable
-private fun ShowHeader(show: Show?) {
+private fun ShowHeader(
+    show: Show?,
+    latestTrack: PlayedTrack?,
+) {
     HeroContainer {
-        LiveTag(
-            text = stringResource(R.string.show_current_tag),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+            ) {
+                LiveTag(
+                    text = stringResource(R.string.show_current_tag),
+                )
 
-        Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(18.dp))
 
-        HeroTitle(
-            title = show?.title
-                ?: stringResource(R.string.show_no_show),
-            showLine = true,
-        )
+                HeroTitle(
+                    title = show?.title
+                        ?: stringResource(R.string.show_no_show),
+                    showLine = true,
+                )
 
-        if (show != null) {
-            Spacer(Modifier.height(14.dp))
+                if (show != null) {
+                    Spacer(Modifier.height(14.dp))
 
-            Text(
-                text = "${formatTime(show.startsAt.toEpochMilliseconds())} – " +
-                        "${formatTime(show.endsAt.toEpochMilliseconds())} Uhr",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+                    Text(
+                        text = "${formatTime(show.startsAt.toEpochMilliseconds())} – " +
+                                "${formatTime(show.endsAt.toEpochMilliseconds())} Uhr",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+
+            latestTrack?.let { played ->
+                CoverImage(
+                    coverUrl = played.track.coverUrl,
+                    modifier = Modifier.size(124.dp),
+                    iconSize = 40.dp,
+                )
+            }
         }
     }
 }
