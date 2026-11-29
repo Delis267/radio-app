@@ -1,65 +1,34 @@
 package com.iu.radio_app.data.songrequest
 
 import android.util.Log
-import com.iu.radio_app.data.coroutines.ApplicationScope
 import com.iu.radio_app.data.radio.RadioRepository
-import com.iu.radio_app.model.PlayedTrack
 import com.iu.radio_app.model.RequestedTrack
 import com.iu.radio_app.model.SongRequest
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Clock
 
 /**
- * Datenquelle ohne Netzwerk für die Betriebsart Stubs (ADR 003). Kennt nur die eigenen Wünsche,
- * [requestedTracks] zählt daher nur diese.
- * Spielt der Sender ([RadioRepository]) einen Titel, prüft jeder offene Wunsch selbst, ob er damit erfüllt ist
- * ([SongRequest.isFulfilledBy], ADR 011). [clock] stempelt neue Wünsche, in Tests die Uhr des Senders.
+ * Datenquelle ohne Netzwerk für die Betriebsart Stubs (ADR 003), Wünsche liegen nur im Speicher.
+ * Kennt nur die eigenen Wünsche, [requestedTracks] zählt daher nur diese.
+ * Speichert nur: Wann ein Wunsch gespielt ist, erkennt [SongRequestWatcher]. Vom Sender braucht es nur den Katalog.
+ * [clock] stempelt neue Wünsche, in Tests die Uhr des Senders.
  */
 @Singleton
 class StubSongRequestRepository(
     private val radio: RadioRepository,
-    scope: CoroutineScope,
     private val clock: Clock,
 ) : SongRequestRepository {
     @Inject
-    constructor(radio: RadioRepository, @ApplicationScope scope: CoroutineScope) : this(radio, scope, Clock.System)
+    constructor(radio: RadioRepository) : this(radio, Clock.System)
 
     private val requests = MutableStateFlow<List<SongRequest>>(emptyList())
     private val suggestions = mutableListOf<String>()
     private var nextId = 1
-    private val played = MutableSharedFlow<SongRequest>(extraBufferCapacity = PLAYED_BUFFER)
-
-    override val playedRequests: SharedFlow<SongRequest> = played.asSharedFlow()
-
-    init {
-        scope.launch {
-            radio.nowPlaying.filterNotNull().collect { markPlayed(it) }
-        }
-    }
-
-    private fun markPlayed(playing: PlayedTrack) {
-        val track = playing.track
-        var newlyPlayed = emptyList<SongRequest>()
-        requests.update { all ->
-            newlyPlayed = all.filter { it.isFulfilledBy(playing) }.map { it.markedPlayed() }
-            all.map { request -> newlyPlayed.find { it.id == request.id } ?: request }
-        }
-        newlyPlayed.forEach {
-            Log.i(TAG, "Wunsch ${it.id} gespielt (${track.artist} – ${track.title}), nicht mehr offen")
-            played.tryEmit(it)
-        }
-    }
 
     override suspend fun request(trackId: String): Result<SongRequest> {
         val track = radio.catalog.find { it.id == trackId }
@@ -75,6 +44,11 @@ class StubSongRequestRepository(
         requests.update { it + request }
         Log.i(TAG, "Wunsch ${request.id} angelegt: ${track.artist} – ${track.title} (offen: ${requests.value.size})")
         return Result.success(request)
+    }
+
+    override suspend fun markPlayed(requestId: String) {
+        requests.update { all -> all.map { if (it.id == requestId) it.markedPlayed() else it } }
+        Log.i(TAG, "Wunsch $requestId gespielt, nicht mehr offen")
     }
 
     override suspend fun suggest(artistAndTitle: String): Result<Unit> {
@@ -107,9 +81,8 @@ class StubSongRequestRepository(
                 .also { Log.d(TAG, "Gewünschte Titel: ${it.size}") }
         }
 
-    companion object {
+    private companion object {
         // Höchstens 23 Zeichen, sonst kürzt Android den Tag unter API 26
-        private const val TAG = "StubSongRequests"
-        private const val PLAYED_BUFFER = 16
+        const val TAG = "StubSongRequests"
     }
 }

@@ -74,7 +74,7 @@
     </plurals>
     <string name="song_request_request_track">%1$s von %2$s wünschen</string>
     <string name="song_request_notify_title">Benachrichtigungen aktivieren</string>
-    <string name="song_request_notify_subtitle">Wir benachrichtigen dich, wenn dein Song gespielt wird</string>
+    <string name="song_request_notify_subtitle">Wir benachrichtigen dich, bevor dein Song gespielt wird</string>
     <string name="song_request_suggestion_title">Dein Lieblingssong ist nicht dabei?</string>
     <string name="song_request_suggestion_expand">Vorschlag aufklappen</string>
     <string name="song_request_suggestion_collapse">Vorschlag zuklappen</string>
@@ -91,8 +91,8 @@
 
     <!-- Benachrichtigungen -->
     <string name="notification_channel_song_requests">Songwünsche</string>
-    <string name="notification_request_played_title">Dein Songwunsch läuft gerade</string>
-    <string name="notification_request_played_text">%1$s – %2$s</string>
+    <string name="notification_request_up_next_title">Dein Songwunsch kommt als Nächstes</string>
+    <string name="notification_request_up_next_text">%1$s – %2$s</string>
     <string name="in_app_banner_close">Hinweis schließen</string>
 
     <!-- Sendung -->

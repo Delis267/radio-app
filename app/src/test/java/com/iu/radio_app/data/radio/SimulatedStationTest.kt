@@ -41,6 +41,20 @@ class SimulatedStationTest {
         }
 
     @Test
+    fun `als Naechstes kommt der Titel im folgenden Sendeplatz`() =
+        runTest {
+            val station = runningStation()
+            runCurrent()
+            assertThat(station.upNext.value?.track).isEqualTo(SimulatedStation.CATALOG[1])
+            assertThat(station.upNext.value?.startedAt).isEqualTo(SimulatedStation.PROGRAM_START + SimulatedStation.INTERVAL)
+
+            advanceTimeBy(SimulatedStation.INTERVAL)
+            runCurrent()
+
+            assertThat(station.upNext.value?.track).isEqualTo(SimulatedStation.CATALOG[2])
+        }
+
+    @Test
     fun `beginnt nach dem letzten Titel wieder von vorn`() =
         runTest {
             val station = runningStation()

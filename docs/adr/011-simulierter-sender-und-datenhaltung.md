@@ -100,7 +100,22 @@ flowchart LR
 **Betriebsarten** (ADR 003)
 - Anmeldung und Bewertungen kommen standardmäßig aus Firebase, mit `radio.stubs=true` aus den Stubs.
   Der Stub kennt `demo@radio.app` (Hörer:in) und `elise@radio-app.test` (Moderation), beide mit Passwort `demo123`.
-- Songwünsche, Vorschläge und Benachrichtigungen kommen in beiden Betriebsarten aus den Stubs.
+- Songwünsche, Vorschläge und der Schalter für Benachrichtigungen liegen in beiden Betriebsarten in Stubs im Speicher.
+
+**Songwünsche und Benachrichtigung**
+- Die Repositories für Songwünsche speichern nur. Den Ablauf übernimmt `SongRequestWatcher`, egal wo die Wünsche liegen:
+  - Läuft ein gewünschter Titel als Nächstes (`RadioRepository.upNext`), meldet er das einen Titel vorher,
+    damit man das Radio einschalten kann. Bei offener App als Banner, sonst über den Out-Port `UpNextNotifier`
+    als System-Benachrichtigung, wenn eingeschaltet (`NotificationSettingsRepository`).
+    Kommt der Titel schon direkt als Nächstes, erscheint die Meldung sofort nach dem Wünschen.
+  - Läuft der Titel, markiert er den Wunsch als gespielt. Die Regel dafür steht in `SongRequest.isFulfilledBy`.
+- Kein Push über Firebase Cloud Messaging: Senden bräuchte Cloud Functions (Blaze-Tarif) oder einen Service-Account-Schlüssel,
+  und nur die App kennt den Ablauf. Die Meldung kommt deshalb nur, solange der Prozess der App lebt.
+- Ausblick mit einem echten Sender: Der Watcher funktioniert weiter, solange die App läuft, er hängt nur an `RadioRepository`.
+  Für Meldungen bei beendeter App müsste aber ein Backend entscheiden: Es erfährt vom Sender den nächsten Titel,
+  sucht die offenen Wünsche dafür und schickt per FCM eine Nachricht an die Geräte (FCM-Token z. B. unter `users/{uid}`).
+  Das Backend löscht dann auch gespielte Wünsche. In der App bleibt nur das Zeigen über `UpNextNotifier`.
+  „Nur `SimulatedStation` ersetzen“ (siehe Begründung) gilt also für Programm und Katalog, nicht für diese Meldungen.
 
 # Begründung
 Die App wird nie veröffentlicht, alle im Team bauen sie aus Git.

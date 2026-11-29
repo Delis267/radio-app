@@ -65,6 +65,11 @@ class SimulatedStation(
         scope.launch { slot.collect { flow.value = trackInSlot(it) } }
     }.asStateFlow()
 
+    /** Titel im nächsten Sendeplatz. */
+    override val upNext: StateFlow<PlayedTrack?> = MutableStateFlow<PlayedTrack?>(trackInSlot(slot.value + 1)).also { flow ->
+        scope.launch { slot.collect { flow.value = trackInSlot(it + 1) } }
+    }.asStateFlow()
+
     /** Die letzten gespielten Titel über alle Sendungen, in der Reihenfolge, in der sie liefen, inklusive des laufenden. */
     val history: StateFlow<List<PlayedTrack>> = MutableStateFlow(historyUntil(slot.value)).also { flow ->
         scope.launch { slot.collect { flow.value = historyUntil(it) } }

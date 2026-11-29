@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iu.radio_app.R
-import com.iu.radio_app.data.notification.NotificationRepository
+import com.iu.radio_app.data.notification.NotificationSettingsRepository
 import com.iu.radio_app.data.radio.RadioRepository
 import com.iu.radio_app.data.songrequest.AlreadyRequestedException
 import com.iu.radio_app.data.songrequest.SongRequestRepository
@@ -29,7 +29,7 @@ class SongRequestViewModel
     constructor(
         private val radioRepository: RadioRepository,
         private val songRequestRepository: SongRequestRepository,
-        private val notificationRepository: NotificationRepository,
+        private val notificationSettings: NotificationSettingsRepository,
     ) : ViewModel() {
         private val state = MutableStateFlow(SongRequestUiState())
         val uiState: StateFlow<SongRequestUiState> = state.asStateFlow()
@@ -39,7 +39,7 @@ class SongRequestViewModel
                 songRequestRepository.openRequests.collect { requests -> state.update { it.copy(openRequests = requests) } }
             }
             viewModelScope.launch {
-                notificationRepository.notifyWhenRequestPlayed.collect { enabled ->
+                notificationSettings.notifyWhenRequestUpNext.collect { enabled ->
                     state.update { it.copy(notifyWhenPlayed = enabled) }
                 }
             }
@@ -118,7 +118,7 @@ class SongRequestViewModel
         }
 
         fun onNotifyChange(enabled: Boolean) {
-            viewModelScope.launch { notificationRepository.setNotifyWhenRequestPlayed(enabled) }
+            viewModelScope.launch { notificationSettings.setNotifyWhenRequestUpNext(enabled) }
         }
 
         fun onMessageShown() = state.update { it.copy(message = null) }
