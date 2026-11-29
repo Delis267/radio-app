@@ -12,6 +12,8 @@ data class SongRequestUiState(
     val suggestion: String = "",
     val suggestionExpanded: Boolean = false,
     val notifyWhenPlayed: Boolean = false,
+    /** Gerade abgeschickter Wunsch, solange die Bestätigung statt Start- oder Suchansicht zu sehen ist. */
+    val submittedTrack: Track? = null,
     /** Einmalige Rückmeldung, der Screen zeigt sie an und meldet `onMessageShown`. */
     @StringRes val message: Int? = null,
 ) {

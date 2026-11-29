@@ -1,7 +1,5 @@
 package com.iu.radio_app.ui.listener.nowplaying
 
-import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,15 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -31,27 +27,23 @@ import com.iu.radio_app.ui.components.CoverImage
 import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroTitle
 import com.iu.radio_app.ui.components.LiveTag
+import com.iu.radio_app.ui.components.MessageSnackbar
+import com.iu.radio_app.ui.components.OutlinedSection
 import com.iu.radio_app.ui.components.PrimaryButton
 import com.iu.radio_app.ui.components.ScreenWithBottomSection
 import com.iu.radio_app.ui.components.StarRating
 import com.iu.radio_app.ui.theme.RadioappTheme
 
-/** Verbindet den Bildschirm „Jetzt läuft“ mit dem ViewModel und zeigt dessen Rückmeldungen an. */
+/** Verbindet den Bildschirm „Jetzt läuft“ mit dem ViewModel und zeigt dessen Rückmeldungen als Snackbar an. */
 @Composable
 fun NowPlayingRoute(
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     onNavigateToSongRequest: () -> Unit = {},
     viewModel: NowPlayingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-
-    LaunchedEffect(state.message) {
-        state.message?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
-            viewModel.onMessageShown()
-        }
-    }
+    MessageSnackbar(state.message, snackbarHostState, onShown = viewModel::onMessageShown)
 
     NowPlayingScreen(
         state = state,
@@ -110,7 +102,7 @@ private fun NowPlayingHeader(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
                 modifier =
@@ -141,7 +133,7 @@ private fun NowPlayingHeader(
                     )
                 }
             }
-            CoverImage(track.coverUrl, modifier = Modifier.padding(top = 12.dp).size(130.dp), iconSize = 48.dp)
+            CoverImage(track.coverUrl, modifier = Modifier.size(130.dp), iconSize = 48.dp)
         }
     }
 }
@@ -174,12 +166,7 @@ private fun SongRatingSection(
             style = MaterialTheme.typography.titleLarge,
         )
         Spacer(Modifier.height(16.dp))
-        Surface(
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+        OutlinedSection {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),

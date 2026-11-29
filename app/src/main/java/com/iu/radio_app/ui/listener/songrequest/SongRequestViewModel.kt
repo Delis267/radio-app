@@ -88,7 +88,7 @@ class SongRequestViewModel
             viewModelScope.launch {
                 songRequestRepository
                     .request(track.id)
-                    .onSuccess { backToStart(R.string.song_request_sent) }
+                    .onSuccess { backToStart(submitted = track) }
                     .onFailure { error ->
                         val message =
                             if (error is AlreadyRequestedException) {
@@ -112,7 +112,7 @@ class SongRequestViewModel
             viewModelScope.launch {
                 songRequestRepository
                     .suggest(suggestion)
-                    .onSuccess { backToStart(R.string.song_request_suggestion_sent) }
+                    .onSuccess { backToStart(message = R.string.song_request_suggestion_sent) }
                     .onFailure { state.update { it.copy(message = R.string.song_request_suggestion_failed) } }
             }
         }
@@ -123,10 +123,22 @@ class SongRequestViewModel
 
         fun onMessageShown() = state.update { it.copy(message = null) }
 
-        private fun backToStart(@StringRes message: Int) =
-            state.update {
-                it.copy(query = "", searchResults = null, suggestion = "", suggestionExpanded = false, message = message)
-            }
+        /** „Zurück zu deinen Songwünschen“ auf der Bestätigung: Startansicht mit dem neuen Wunsch unter den offenen. */
+        fun onBackToRequests() = state.update { it.copy(submittedTrack = null) }
+
+        private fun backToStart(
+            @StringRes message: Int? = null,
+            submitted: Track? = null,
+        ) = state.update {
+            it.copy(
+                query = "",
+                searchResults = null,
+                suggestion = "",
+                suggestionExpanded = false,
+                message = message,
+                submittedTrack = submitted,
+            )
+        }
 
         private companion object {
             const val SEARCH_DEBOUNCE_MS = 300L

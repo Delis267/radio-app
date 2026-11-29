@@ -14,15 +14,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
@@ -40,6 +38,7 @@ import com.iu.radio_app.model.Host
 import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroTitle
 import com.iu.radio_app.ui.components.LiveTag
+import com.iu.radio_app.ui.components.MessageSnackbar
 import com.iu.radio_app.ui.components.PrimaryButton
 import com.iu.radio_app.ui.components.ScreenWithBottomSection
 import com.iu.radio_app.ui.components.StarRating
@@ -54,15 +53,7 @@ fun HostProfileRoute(
     viewModel: HostProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val message = state.message?.let { stringResource(it) }
-    val retry = stringResource(R.string.host_rating_retry)
-    LaunchedEffect(message) {
-        if (message == null) return@LaunchedEffect
-        // Long statt Indefinite: mit Aktion bliebe sie sonst stehen, bis man „Erneut versuchen“ tippt
-        val result = snackbarHostState.showSnackbar(message, actionLabel = retry, duration = SnackbarDuration.Long)
-        viewModel.onMessageShown()
-        if (result == SnackbarResult.ActionPerformed) viewModel.submit()
-    }
+    MessageSnackbar(state.message, snackbarHostState, onShown = viewModel::onMessageShown, onRetry = viewModel::submit)
     HostProfileScreen(
         state = state,
         onRate = viewModel::onRate,
@@ -131,7 +122,7 @@ private fun LiveHeader(
                 contentScale = ContentScale.Crop,
                 modifier =
                     Modifier
-                        .padding(top = 8.dp)
+                        .align(Alignment.CenterVertically)
                         .size(140.dp)
                         .clip(MaterialTheme.shapes.small),
             )

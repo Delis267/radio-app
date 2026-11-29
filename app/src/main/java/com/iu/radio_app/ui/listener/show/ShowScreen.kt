@@ -1,55 +1,51 @@
 
 package com.iu.radio_app.ui.listener.show
 
-import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iu.radio_app.R
 import com.iu.radio_app.model.PlayedTrack
 import com.iu.radio_app.model.Show
-import com.iu.radio_app.ui.components.CoverImage
 import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroTitle
 import com.iu.radio_app.ui.components.LiveTag
+import com.iu.radio_app.ui.components.MessageSnackbar
+import com.iu.radio_app.ui.components.OutlinedSection
 import com.iu.radio_app.ui.components.PrimaryButton
 import com.iu.radio_app.ui.components.StarRating
+import com.iu.radio_app.ui.components.TrackRow
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Verbindet den Bildschirm „Sendung“ mit dem ViewModel und zeigt dessen Rückmeldungen als Snackbar an. */
 @Composable
 fun ShowRoute(
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     viewModel: ShowViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val message = state.message?.let { stringResource(it) }
-
-    LaunchedEffect(message) {
-        if (message != null) {
-            Toast.makeText(
-                context,
-                message,
-                Toast.LENGTH_SHORT,
-            ).show()
-            viewModel.onMessageShown()
-        }
-    }
+    MessageSnackbar(state.message, snackbarHostState, onShown = viewModel::onMessageShown)
 
     ShowScreen(
         state = state,
@@ -77,15 +73,7 @@ fun ShowScreen(
         Column(
             modifier = Modifier.padding(20.dp),
         ) {
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            OutlinedSection {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -168,35 +156,9 @@ private fun ShowHeader(show: Show?) {
 
 @Composable
 private fun PlaylistItem(played: PlayedTrack) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        CoverImage(played.track.coverUrl, modifier = Modifier.size(48.dp))
-
-        Column(
-            modifier = Modifier.weight(1f),
-        ) {
-            Text(
-                text = played.track.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-
-            Text(
-                text = played.track.artist,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
+    TrackRow(played.track) {
         Text(
-            text = formatTime(
-                played.startedAt.toEpochMilliseconds(),
-            ) + " Uhr",
+            text = formatTime(played.startedAt.toEpochMilliseconds()) + " Uhr",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -92,15 +92,16 @@ private fun MainNavigation() {
                     entryProvider {
                         entry<Destination.NowPlaying> {
                             NowPlayingRoute(
+                                snackbarHostState = snackbarHostState,
                                 onNavigateToSongRequest = {
                                     backStack.clear()
                                     backStack.add(Destination.SongRequest)
                                 },
                             )
                         }
-                        entry<Destination.Show> { ShowRoute() }
+                        entry<Destination.Show> { ShowRoute(snackbarHostState) }
                         entry<Destination.HostProfile> { HostProfileRoute(snackbarHostState) }
-                        entry<Destination.SongRequest> { SongRequestRoute() }
+                        entry<Destination.SongRequest> { SongRequestRoute(snackbarHostState) }
                     },
             )
             // Über allen Tabs, daher außerhalb von NavDisplay
