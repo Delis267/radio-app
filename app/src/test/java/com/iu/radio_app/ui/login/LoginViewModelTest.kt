@@ -54,7 +54,7 @@ class LoginViewModelTest {
             viewModel.signIn()
 
             val state = viewModel.uiState.value
-            assertThat(repository.currentUser.value).isEqualTo(User("test@radio.app"))
+            assertThat(repository.currentUser.value).isEqualTo(User("test@radio.app", "test@radio.app"))
             assertThat(state.password).isEmpty()
             assertThat(state.isLoading).isFalse()
         }
@@ -72,14 +72,14 @@ class LoginViewModelTest {
         }
 
     @Test
-    fun `unbekannter Fehler zeigt eine allgemeine Fehlermeldung`() =
+    fun `jeder andere Fehler zeigt dieselbe Meldung wie falsche Zugangsdaten`() =
         runTest {
             repository.failNextSignInWith = IllegalStateException("Netzwerk weg")
             fillIn("test@radio.app", "passwort")
 
             viewModel.signIn()
 
-            assertThat(viewModel.uiState.value.errorMessage).isEqualTo(R.string.login_error_unknown)
+            assertThat(viewModel.uiState.value.errorMessage).isEqualTo(R.string.login_error_invalid_credentials)
         }
 
     @Test

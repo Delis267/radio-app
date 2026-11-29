@@ -20,7 +20,7 @@ import com.iu.radio_app.R
 import com.iu.radio_app.model.Track
 import com.iu.radio_app.ui.components.InAppBanner
 
-/** Verbindet den Banner „Dein Songwunsch läuft gerade“ mit dem ViewModel. Liegt über allen Tabs. */
+/** Verbindet den Banner „Dein Songwunsch kommt als Nächstes“ mit dem ViewModel. Liegt über allen Tabs. */
 @Composable
 fun RequestPlayedRoute(
     modifier: Modifier = Modifier,
@@ -48,8 +48,8 @@ fun RequestPlayedBanner(
     ) {
         lastTrack?.let { track ->
             InAppBanner(
-                title = stringResource(R.string.notification_request_played_title),
-                text = stringResource(R.string.notification_request_played_text, track.artist, track.title),
+                title = stringResource(R.string.notification_request_up_next_title),
+                text = stringResource(R.string.notification_request_up_next_text, track.artist, track.title),
                 onDismiss = onDismiss,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )

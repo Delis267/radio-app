@@ -1,5 +1,6 @@
 package com.iu.radio_app.data.radio
 
+import com.iu.radio_app.model.Host
 import com.iu.radio_app.model.PlayedTrack
 import com.iu.radio_app.model.Show
 import com.iu.radio_app.model.Track
@@ -16,8 +17,14 @@ interface RadioRepository {
     /** Gerade laufender Titel, `null` wenn nichts läuft. */
     val nowPlaying: Flow<PlayedTrack?>
 
+    /** Titel, der als Nächstes läuft, mit seiner Startzeit. `null`, wenn das nicht feststeht. */
+    val upNext: Flow<PlayedTrack?>
+
     /** Alle Titel, die der Sender spielt und die man sich wünschen kann. */
     val catalog: List<Track>
+
+    /** Alle Moderationen des Senders, mit der E-Mail, über die sie sich anmelden. */
+    val hosts: List<Host>
 
     /** Suche im Katalog nach Interpret oder Songtitel. */
     suspend fun search(query: String): Result<List<Track>>

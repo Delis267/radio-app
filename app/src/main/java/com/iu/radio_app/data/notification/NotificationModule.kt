@@ -5,10 +5,13 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/** Legt fest, welche Implementierung hinter [NotificationRepository] steckt (ADR 003). */
+/** Legt fest, welche Implementierungen hinter der Einstellung und dem Out-Port für Benachrichtigungen stecken (ADR 003). */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class NotificationModule {
     @Binds
-    abstract fun bindNotificationRepository(impl: StubNotificationRepository): NotificationRepository
+    abstract fun bindNotificationSettingsRepository(impl: StubNotificationSettingsRepository): NotificationSettingsRepository
+
+    @Binds
+    abstract fun bindUpNextNotifier(impl: SystemUpNextNotifier): UpNextNotifier
 }

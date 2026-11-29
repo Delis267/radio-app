@@ -2,26 +2,18 @@ package com.iu.radio_app.data.songrequest
 
 import assertk.assertThat
 import assertk.assertions.containsExactly
-import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
-import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
-import com.iu.radio_app.data.radio.SimulatedStation
-import com.iu.radio_app.data.radio.runningStation
 import com.iu.radio_app.data.radio.stoppedStation
-import com.iu.radio_app.model.SongRequest
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class StubSongRequestRepositoryTest {
-    // Sender steht still, nur die Tests unten spielen Titel ab
-    private val repository = stoppedStation().let { StubSongRequestRepository(it, it.scope) }
+    // Sender steht still, ob ein Wunsch gespielt ist, prüft SongRequestWatcherTest
+    private val repository = StubSongRequestRepository(stoppedStation())
 
     @Test
     fun `Wunsch erscheint in offenen Wuenschen, neueste zuerst`() =
@@ -54,33 +46,23 @@ class StubSongRequestRepositoryTest {
         }
 
     @Test
-    fun `gespielter Wunsch ist nicht mehr offen und wird gemeldet`() =
+    fun `gespielter Wunsch ist nicht mehr offen und zaehlt nicht mehr`() =
         runTest {
-            val radio = runningStation()
-            val repository = StubSongRequestRepository(radio, radio.scope)
-            val played = mutableListOf<SongRequest>()
-            backgroundScope.launch { repository.playedRequests.collect { played += it } }
-            runCurrent() // Erster Titel im Karussell läuft
-            repository.request("dont-stop-me-now").getOrThrow()
+            val wish = repository.request("dont-stop-me-now").getOrThrow()
             repository.request("bad-guy").getOrThrow()
 
-            advanceTimeBy(SimulatedStation.INTERVAL)
-            runCurrent() // Zweiter Titel läuft: Don't Stop Me Now
+            repository.markPlayed(wish.id)
 
             assertThat(repository.openRequests.first().map { it.track.id }).containsExactly("bad-guy")
             assertThat(repository.requestedTracks.first().map { it.track.id }).containsExactly("bad-guy")
-            assertThat(played.map { it.track.id to it.status }).containsExactly("dont-stop-me-now" to SongRequest.Status.PLAYED)
         }
 
     @Test
     fun `nach dem Spielen kann man sich den Titel erneut wuenschen`() =
         runTest {
-            val radio = runningStation()
-            val repository = StubSongRequestRepository(radio, radio.scope)
-            runCurrent()
-            repository.request("dont-stop-me-now").getOrThrow()
-            advanceTimeBy(SimulatedStation.INTERVAL)
-            runCurrent()
+            val wish = repository.request("dont-stop-me-now").getOrThrow()
+
+            repository.markPlayed(wish.id)
 
             assertThat(repository.request("dont-stop-me-now").isSuccess).isTrue()
         }

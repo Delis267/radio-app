@@ -7,17 +7,18 @@
     <string name="login_password_label">Passwort</string>
     <string name="login_submit">Anmelden</string>
     <string name="login_error_invalid_credentials">E-Mail oder Passwort ist falsch</string>
-    <string name="login_error_unknown">Anmeldung fehlgeschlagen. Bitte später erneut versuchen.</string>
 
     <!-- Navigationsleiste -->
     <string name="nav_now_playing">Live</string>
     <string name="nav_show">Sendung</string>
     <string name="nav_host">Moderation</string>
     <string name="nav_song_request">Songwunsch</string>
+    <string name="nav_moderator_live">Live</string>
+    <string name="nav_moderator_requests">Wünsche</string>
+    <string name="nav_moderator_shows">Sendungen</string>
+    <string name="nav_moderator_profile">Moderation</string>
 
     <!-- Bildschirmtitel -->
-    <string name="now_playing_title">Jetzt läuft</string>
-    <string name="show_title">Sendung</string>
     <string name="host_title">Moderation</string>
     <string name="song_request_title">Dein Songwunsch</string>
 
@@ -71,7 +72,7 @@
     </plurals>
     <string name="song_request_request_track">%1$s von %2$s wünschen</string>
     <string name="song_request_notify_title">Benachrichtigungen aktivieren</string>
-    <string name="song_request_notify_subtitle">Wir benachrichtigen dich, wenn dein Song gespielt wird</string>
+    <string name="song_request_notify_subtitle">Wir benachrichtigen dich, bevor dein Song gespielt wird</string>
     <string name="song_request_suggestion_title">Dein Lieblingssong ist nicht dabei?</string>
     <string name="song_request_suggestion_expand">Vorschlag aufklappen</string>
     <string name="song_request_suggestion_collapse">Vorschlag zuklappen</string>
@@ -88,8 +89,8 @@
 
     <!-- Benachrichtigungen -->
     <string name="notification_channel_song_requests">Songwünsche</string>
-    <string name="notification_request_played_title">Dein Songwunsch läuft gerade</string>
-    <string name="notification_request_played_text">%1$s – %2$s</string>
+    <string name="notification_request_up_next_title">Dein Songwunsch kommt als Nächstes</string>
+    <string name="notification_request_up_next_text">%1$s – %2$s</string>
     <string name="in_app_banner_close">Hinweis schließen</string>
 
     <!-- Sendung -->

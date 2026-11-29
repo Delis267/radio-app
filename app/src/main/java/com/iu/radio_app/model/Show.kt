@@ -10,9 +10,11 @@ data class Show(
     val endsAt: Instant,
 )
 
+/** Moderation des Senders. Wer sich mit [email] anmeldet, sieht die App als diese Moderation. */
 data class Host(
     val id: String,
     val name: String,
     val description: String,
     val photoUrl: String?,
+    val email: String,
 )

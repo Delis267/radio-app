@@ -54,6 +54,6 @@ fun InAppBanner(
 @Composable
 private fun InAppBannerPreview() {
     RadioappTheme {
-        InAppBanner(title = "Dein Songwunsch läuft gerade", text = "Queen – Bohemian Rhapsody", onDismiss = {})
+        InAppBanner(title = "Dein Songwunsch kommt als Nächstes", text = "Queen – Bohemian Rhapsody", onDismiss = {})
     }
 }

@@ -8,18 +8,38 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Entscheidet, ob der Login oder die App gezeigt wird. */
+/** Entscheidet, ob der Login, die App für Hörer:innen oder die App für die Moderation gezeigt wird. */
 @HiltViewModel
 class SessionViewModel
     @Inject
     constructor(
-        authRepository: AuthRepository,
+        private val authRepository: AuthRepository,
     ) : ViewModel() {
-        /** `null`, solange noch unbekannt ist, ob jemand angemeldet ist (z. B. beim Start mit Firebase). */
-        val isSignedIn: StateFlow<Boolean?> =
+        val session: StateFlow<Session> =
             authRepository.currentUser
-                .map { it != null }
-                .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
+                .map { user ->
+                    when {
+                        user == null -> Session.SignedOut
+                        user.isHost -> Session.Host
+                        else -> Session.Listener
+                    }
+                }.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = Session.Unknown)
+
+        fun signOut() {
+            viewModelScope.launch { authRepository.signOut() }
+        }
     }
+
+sealed interface Session {
+    /** Noch unbekannt, ob jemand angemeldet ist, z. B. beim Start mit Firebase. */
+    data object Unknown : Session
+
+    data object SignedOut : Session
+
+    data object Listener : Session
+
+    data object Host : Session
+}
