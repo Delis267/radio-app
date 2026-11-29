@@ -19,8 +19,6 @@
     <string name="nav_moderator_profile">Moderation</string>
 
     <!-- Bildschirmtitel -->
-    <string name="now_playing_title">Jetzt läuft</string>
-    <string name="show_title">Sendung</string>
     <string name="host_title">Moderation</string>
     <string name="song_request_title">Dein Songwunsch</string>
 

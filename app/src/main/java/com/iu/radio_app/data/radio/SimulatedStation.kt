@@ -37,8 +37,8 @@ import kotlin.time.Instant
  */
 @Singleton
 class SimulatedStation(
-    /** Hier läuft der Sender. In Tests auch die Repositories, die auf ihn reagieren. */
-    val scope: CoroutineScope,
+    /** Hier läuft der Sender. */
+    private val scope: CoroutineScope,
     private val clock: Clock,
     private val interval: Duration,
 ) : RadioRepository {
@@ -68,11 +68,6 @@ class SimulatedStation(
     /** Titel im nächsten Sendeplatz. */
     override val upNext: StateFlow<PlayedTrack?> = MutableStateFlow<PlayedTrack?>(trackInSlot(slot.value + 1)).also { flow ->
         scope.launch { slot.collect { flow.value = trackInSlot(it + 1) } }
-    }.asStateFlow()
-
-    /** Die letzten gespielten Titel über alle Sendungen, in der Reihenfolge, in der sie liefen, inklusive des laufenden. */
-    val history: StateFlow<List<PlayedTrack>> = MutableStateFlow(historyUntil(slot.value)).also { flow ->
-        scope.launch { slot.collect { flow.value = historyUntil(it) } }
     }.asStateFlow()
 
     /** Gerade laufende Ausgabe einer Sendung. Es läuft immer eine. */
@@ -113,9 +108,6 @@ class SimulatedStation(
 
     private fun trackInSlot(slot: Long): PlayedTrack = PlayedTrack(CATALOG[(slot % CYCLE).toInt()], startOf(slot))
 
-    private fun historyUntil(slot: Long): List<PlayedTrack> =
-        ((slot - MAX_HISTORY + 1).coerceAtLeast(0)..slot).map(::trackInSlot)
-
     /** Die Ausgabe, die in [slot] läuft, mit Beginn und Ende dieser Ausgabe. */
     private fun showInSlot(slot: Long): Show {
         val position = (slot % CYCLE).toInt()
@@ -149,7 +141,6 @@ class SimulatedStation(
         // Höchstens 23 Zeichen, sonst kürzt Android den Tag unter API 26
         private const val TAG = "SimulatedStation"
         val INTERVAL = 1.minutes
-        private const val MAX_HISTORY = 50
         private val SEARCH_LATENCY = 300.milliseconds
 
         /** Ab hier zählt der Sender. Nie ändern, sonst passt „gespielt“ nicht mehr zu bestehenden Wünschen. */

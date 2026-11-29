@@ -36,8 +36,6 @@ class SimulatedStationTest {
             runCurrent()
 
             assertThat(station.nowPlaying.value?.track).isEqualTo(SimulatedStation.CATALOG[1])
-            assertThat(station.history.value.map { it.track })
-                .containsExactly(SimulatedStation.CATALOG[0], SimulatedStation.CATALOG[1])
         }
 
     @Test
@@ -90,7 +88,7 @@ class SimulatedStationTest {
             val station = SimulatedStation(backgroundScope, clock, SimulatedStation.INTERVAL)
             runCurrent()
 
-            assertThat(station.history.value.map { it.track })
+            assertThat(station.playlist("sendung-elise").first().map { it.track })
                 .containsExactly(SimulatedStation.CATALOG[0], SimulatedStation.CATALOG[1], SimulatedStation.CATALOG[2])
         }
 
