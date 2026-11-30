@@ -204,7 +204,7 @@ class HostProfileViewModelTest {
 
     /** Speichert wie der Stub, lässt sich aber anhalten ([pending]) oder scheitern ([fail]). */
     private class FakeRatingRepository(
-        private val stub: StubRatingRepository = StubRatingRepository(),
+        private val stub: StubRatingRepository = StubRatingRepository(samples = emptyList()),
     ) : RatingRepository by stub {
         var pending: CompletableDeferred<Unit>? = null
         var fail = false

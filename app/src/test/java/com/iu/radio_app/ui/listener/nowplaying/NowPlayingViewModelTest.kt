@@ -23,7 +23,7 @@ class NowPlayingViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val ratings = StubRatingRepository()
+    private val ratings = StubRatingRepository(samples = emptyList())
 
     private fun TestScope.createViewModel(): NowPlayingViewModel {
         // Sender auf der Testuhr, beim Start läuft der erste Titel des Katalogs
