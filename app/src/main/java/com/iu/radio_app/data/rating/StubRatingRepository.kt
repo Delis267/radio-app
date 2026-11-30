@@ -1,5 +1,6 @@
 package com.iu.radio_app.data.rating
 
+import com.iu.radio_app.data.auth.StubAuthRepository
 import com.iu.radio_app.data.radio.SimulatedStation
 import com.iu.radio_app.model.Rating
 import com.iu.radio_app.model.RatingSummary
@@ -39,7 +40,7 @@ class StubRatingRepository(
         stars: Int,
         comment: String?,
     ): Result<Unit> {
-        mine.update { it + (target to Rating(target, AUTHOR_NAME, stars, comment, Clock.System.now())) }
+        mine.update { it + (target to Rating(target, StubAuthRepository.DEMO_EMAIL, stars, comment, Clock.System.now())) }
         return Result.success(Unit)
     }
 
@@ -58,8 +59,6 @@ class StubRatingRepository(
     private fun summaryOf(ratings: List<Rating>) = RatingSummary(ratings.groupingBy { it.stars }.eachCount())
 
     companion object {
-        private const val AUTHOR_NAME = "Demo"
-
         /** Beispielbewertungen für Moderationen und Sendungen des simulierten Senders, zeitlich vor [now]. */
         fun sampleRatings(now: Instant): List<Rating> {
             val elise = RatingTarget.Moderation(SimulatedStation.ELISE.id)
@@ -69,11 +68,11 @@ class StubRatingRepository(
 
             fun rating(
                 target: RatingTarget,
-                author: String,
+                email: String,
                 stars: Int,
                 ago: Duration,
                 comment: String? = null,
-            ) = Rating(target, author, stars, comment, now - ago)
+            ) = Rating(target, email, stars, comment, now - ago)
 
             /** [stars] je Bewertung, ohne Kommentar, im Abstand von [step] nach [start] zurück. */
             fun silent(
@@ -81,19 +80,19 @@ class StubRatingRepository(
                 start: Duration,
                 step: Duration,
                 vararg stars: Int,
-            ) = stars.mapIndexed { i, s -> rating(target, "Hörer:in ${i + 1}", s, start + step * i) }
+            ) = stars.mapIndexed { i, s -> rating(target, "hoerer${i + 1}@radio-app.test", s, start + step * i) }
 
             return listOf(
-                rating(elise, "Lena", 5, 3.hours, "Deine Geschichten machen den Vormittag besser!"),
-                rating(elise, "Jonas", 3, 27.hours, "Spannende Themen! Mir war die Moderation heute etwas zu schnell."),
-                rating(elise, "Mia", 5, 51.hours, "Super Moderation"),
-                rating(elise, "Paul", 4, 75.hours, "Der Verkehrsbericht kam genau rechtzeitig, danke!"),
-                rating(elise, "Sophie", 5, 120.hours, "Ohne dich komme ich morgens nicht aus dem Bett."),
-                rating(elise, "Ben", 2, 170.hours, "Zu viel Gerede zwischen den Songs."),
-                rating(tom, "Emma", 4, 5.hours, "Die Fakten über Oktopusse waren großartig."),
-                rating(tom, "Luca", 5, 30.hours, "Bester Humor im ganzen Programm."),
-                rating(tom, "Hannah", 3, 80.hours, "Gute Gäste, aber die Musik passte nicht immer."),
-                rating(tom, "Noah", 1, 140.hours, "Leider gar nicht mein Fall."),
+                rating(elise, "lena@radio-app.test", 5, 3.hours, "Deine Geschichten machen den Vormittag besser!"),
+                rating(elise, "jonas@radio-app.test", 3, 27.hours, "Spannende Themen! Mir war die Moderation heute etwas zu schnell."),
+                rating(elise, "mia@radio-app.test", 5, 51.hours, "Super Moderation"),
+                rating(elise, "paul@radio-app.test", 4, 75.hours, "Der Verkehrsbericht kam genau rechtzeitig, danke!"),
+                rating(elise, "sophie@radio-app.test", 5, 120.hours, "Ohne dich komme ich morgens nicht aus dem Bett."),
+                rating(elise, "ben@radio-app.test", 2, 170.hours, "Zu viel Gerede zwischen den Songs."),
+                rating(tom, "emma@radio-app.test", 4, 5.hours, "Die Fakten über Oktopusse waren großartig."),
+                rating(tom, "luca@radio-app.test", 5, 30.hours, "Bester Humor im ganzen Programm."),
+                rating(tom, "hannah@radio-app.test", 3, 80.hours, "Gute Gäste, aber die Musik passte nicht immer."),
+                rating(tom, "noah@radio-app.test", 1, 140.hours, "Leider gar nicht mein Fall."),
             ) +
                 silent(elise, 4.hours, 9.hours, 5, 5, 5, 5, 5, 5, 4, 4, 5, 5, 3, 5, 5, 1) +
                 silent(tom, 6.hours, 11.hours, 4, 4, 5, 3, 4, 2, 5, 4) +

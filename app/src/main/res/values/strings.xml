@@ -57,6 +57,7 @@
     <string name="host_thanks_title">Danke für deine Stimme!</string>
     <string name="host_thanks_text">Deine Bewertung wurde gespeichert. Dein Feedback hilft unseren Moderator:innen dabei das Programm zu verbessern.</string>
     <string name="host_rating_failed">Bewertung konnte nicht gespeichert werden</string>
+    <string name="host_change_opinion">Meinung ändern</string>
     <string name="snackbar_retry">Erneut versuchen</string>
 
     <!-- Songwunsch -->
@@ -123,6 +124,7 @@
     <string name="moderator_profile_comment_stars">%1$d von 5 Sternen</string>
     <string name="moderator_profile_no_ratings">Noch keine Bewertungen für deine Moderation</string>
     <string name="moderator_profile_no_comments">Noch keine Kommentare</string>
+    <string name="moderator_profile_comment_unknown_author">Hörer:in</string>
 
 
 </resources>

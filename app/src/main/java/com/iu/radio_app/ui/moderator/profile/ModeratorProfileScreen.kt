@@ -239,7 +239,7 @@ private fun CommentRow(comment: Rating) {
         Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    comment.authorName,
+                    comment.email ?: stringResource(R.string.moderator_profile_comment_unknown_author),
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                 )
                 Spacer(Modifier.height(2.dp))
@@ -296,9 +296,9 @@ private fun format(
 
 private val previewComments =
     listOf(
-        Rating(RatingTarget.Moderation("elise"), "Nutzer 1", 5, "Deine Geschichten machen den Vormittag besser!", Instant.parse("2026-10-30T10:24:00Z")),
-        Rating(RatingTarget.Moderation("elise"), "Nutzer 2", 3, "Spannende Themen! Mir war die Moderation heute etwas zu schnell.", Instant.parse("2026-10-29T10:08:00Z")),
-        Rating(RatingTarget.Moderation("elise"), "Nutzer 3", 5, "Super Moderation", Instant.parse("2026-10-28T10:24:00Z")),
+        Rating(RatingTarget.Moderation("elise"), "lena@radio-app.test", 5, "Deine Geschichten machen den Vormittag besser!", Instant.parse("2026-10-30T10:24:00Z")),
+        Rating(RatingTarget.Moderation("elise"), "jonas@radio-app.test", 3, "Spannende Themen! Mir war die Moderation heute etwas zu schnell.", Instant.parse("2026-10-29T10:08:00Z")),
+        Rating(RatingTarget.Moderation("elise"), "mia@radio-app.test", 5, "Super Moderation", Instant.parse("2026-10-28T10:24:00Z")),
     )
 
 @Preview(showBackground = true, heightDp = 800)

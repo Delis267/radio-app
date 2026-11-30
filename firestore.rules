@@ -17,8 +17,10 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.userId == request.auth.uid;
 
       function validRating(id, rating) {
-        return rating.keys().hasOnly(['userId', 'targetType', 'targetId', 'stars', 'comment', 'createdAt'])
+        return rating.keys().hasOnly(['userId', 'email', 'targetType', 'targetId', 'stars', 'comment', 'createdAt'])
           && rating.userId == request.auth.uid
+          // Angezeigt als Name der bewertenden Person, darf deshalb nur die eigene E-Mail sein
+          && rating.email == request.auth.token.email
           // Feste ID je Person und Ziel: Niemand kann ein zweites Dokument für dasselbe Ziel anlegen
           && id == rating.userId + '_' + rating.targetType + '_' + rating.targetId
           && rating.targetType in ['song', 'show', 'moderation']

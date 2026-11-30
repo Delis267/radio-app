@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -60,6 +61,7 @@ fun HostProfileRoute(
         onOpinionChange = viewModel::onOpinionChange,
         onOpinionFocusChange = viewModel::onOpinionFocusChange,
         onSubmit = viewModel::submit,
+        onChangeOpinion = viewModel::onChangeOpinion,
         modifier = modifier,
     )
 }
@@ -72,17 +74,19 @@ fun HostProfileScreen(
     onOpinionChange: (String) -> Unit,
     onOpinionFocusChange: (Boolean) -> Unit,
     onSubmit: () -> Unit,
+    onChangeOpinion: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val host = state.host ?: return
     // TODO: Vorname = erstes Wort des Namens, eigenes Feld im Modell, falls das nicht reicht
     val firstName = host.name.substringBefore(' ')
     if (state.submitted) {
-        // Nach dem Abschicken ersetzt die Dankeskarte das Formular dauerhaft
+        // Wer bewertet hat, sieht dauerhaft die Dankeskarte, ändern geht nur über „Meinung ändern“
         Column(modifier = modifier.verticalScroll(rememberScrollState())) {
             LiveHeader(host, firstName)
             AboutSection(host, firstName)
             ThanksCard()
+            ChangeOpinionButton(onChangeOpinion)
         }
         return
     }
@@ -201,6 +205,18 @@ private fun ThanksCard() {
     }
 }
 
+/** Öffnet das Formular mit der gespeicherten Bewertung, erneutes Absenden ersetzt sie. */
+@Composable
+private fun ChangeOpinionButton(onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.padding(start = 15.dp, end = 15.dp, top = 16.dp, bottom = 24.dp).fillMaxWidth().height(48.dp),
+    ) {
+        Text(stringResource(R.string.host_change_opinion))
+    }
+}
+
 @Preview(showBackground = true, heightDp = 900)
 @Composable
 private fun HostProfileScreenPreview() {
@@ -215,6 +231,7 @@ private fun HostProfileScreenPreview() {
             onOpinionChange = {},
             onOpinionFocusChange = {},
             onSubmit = {},
+            onChangeOpinion = {},
         )
     }
 }
@@ -233,6 +250,7 @@ private fun HostProfileScreenSubmittedPreview() {
             onOpinionChange = {},
             onOpinionFocusChange = {},
             onSubmit = {},
+            onChangeOpinion = {},
         )
     }
 }

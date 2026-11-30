@@ -43,7 +43,7 @@ class StubAuthRepositoryTest : AuthRepositoryContract() {
     @Test
     fun `Kurzname fuer Moderation meldet Elise an, Gross- und Kleinschreibung egal`() =
         runTest {
-            val user = createRepository().signIn("ModeratorStub", "x").getOrThrow()
+            val user = createRepository().signIn(StubAuthRepository.HOST_SHORTCUT.uppercase(), "x").getOrThrow()
 
             assertThat(user.hostId).isEqualTo(SimulatedStation.ELISE.id)
         }
