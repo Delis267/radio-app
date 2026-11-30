@@ -2,6 +2,7 @@ package com.iu.radio_app.data.songrequest
 
 import com.iu.radio_app.model.RequestedTrack
 import com.iu.radio_app.model.SongRequest
+import com.iu.radio_app.model.SongSuggestion
 import kotlinx.coroutines.flow.Flow
 
 interface SongRequestRepository {
@@ -16,6 +17,9 @@ interface SongRequestRepository {
 
     /** Alle Titel mit offenen Wünschen, meistgewünschte zuerst. */
     val requestedTracks: Flow<List<RequestedTrack>>
+
+    /** Alle Vorschläge aller Personen, neueste zuerst. Für die Ansicht der Moderation. */
+    val allSuggestions: Flow<List<SongSuggestion>>
 
     /** Markiert einen Wunsch als gespielt, danach ist er nicht mehr offen. Firestore löscht ihn später stattdessen (ADR 011). */
     suspend fun markPlayed(requestId: String)

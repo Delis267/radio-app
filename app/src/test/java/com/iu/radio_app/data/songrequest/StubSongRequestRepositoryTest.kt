@@ -38,6 +38,15 @@ class StubSongRequestRepositoryTest {
         }
 
     @Test
+    fun `Vorschlaege erscheinen neueste zuerst`() =
+        runTest {
+            repository.suggest("Nena, Leuchtturm").getOrThrow()
+            repository.suggest("  Billie Eilish, Bad Guy  ").getOrThrow()
+
+            assertThat(repository.allSuggestions.first().map { it.text }).containsExactly("Billie Eilish, Bad Guy", "Nena, Leuchtturm")
+        }
+
+    @Test
     fun `unbekannter Titel und leerer Vorschlag schlagen fehl`() =
         runTest {
             assertThat(repository.request("unbekannt").isFailure).isTrue()

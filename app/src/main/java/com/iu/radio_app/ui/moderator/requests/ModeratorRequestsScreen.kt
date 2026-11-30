@@ -2,8 +2,9 @@ package com.iu.radio_app.ui.moderator.requests
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,16 +14,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -31,6 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -38,41 +43,53 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iu.radio_app.R
 import com.iu.radio_app.model.RequestedTrack
+import com.iu.radio_app.model.SongSuggestion
 import com.iu.radio_app.model.Track
 import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroTitle
+import com.iu.radio_app.ui.components.MessageSnackbar
+import com.iu.radio_app.ui.components.ScreenWithBottomSection
 import com.iu.radio_app.ui.components.TrackRow
 import com.iu.radio_app.ui.theme.RadioappTheme
 import kotlin.time.Instant
 
 @Composable
 fun ModeratorRequestsRoute(
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     viewModel: ModeratorRequestsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    MessageSnackbar(
+        state.message,
+        snackbarHostState,
+        onShown = viewModel::onMessageShown,
+        onRetry = viewModel::onUndoRemove,
+        actionLabel = R.string.snackbar_undo,
+    )
     ModeratorRequestsScreen(
         state = state,
         onToggleSort = viewModel::onToggleSort,
         onShowMore = viewModel::onShowMore,
+        onRemoveSuggestion = viewModel::onRemoveSuggestion,
+        onShowMoreSuggestions = viewModel::onShowMoreSuggestions,
         modifier = modifier,
     )
 }
 
-/** Songwünsche aller Hörer:innen als Rangliste (Figma `Moderation_02_Wuensche`). Die Vorschläge kommen später dazu. */
+/** Songwünsche aller Hörer:innen als Rangliste, darunter im beigen Bereich die Vorschläge (Figma `Moderation_02_Wuensche`). */
 @Composable
 fun ModeratorRequestsScreen(
     state: ModeratorRequestsUiState,
     onToggleSort: () -> Unit,
     onShowMore: () -> Unit,
+    onRemoveSuggestion: (String) -> Unit,
+    onShowMoreSuggestions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .verticalScroll(rememberScrollState()),
+    ScreenWithBottomSection(
+        bottom = { SuggestionsSection(state, onRemoveSuggestion, onShowMoreSuggestions) },
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
         HeroContainer { HeroTitle(stringResource(R.string.moderator_requests_title)) }
         Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 30.dp, bottom = 24.dp)) {
@@ -86,12 +103,7 @@ fun ModeratorRequestsScreen(
             }
             Spacer(Modifier.height(8.dp))
             if (state.tracks.isEmpty()) {
-                Text(
-                    stringResource(R.string.moderator_requests_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontStyle = FontStyle.Italic,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
+                EmptyText(stringResource(R.string.moderator_requests_empty), modifier = Modifier.padding(vertical = 16.dp))
                 return@Column
             }
             // Liste ist kurz und steht in einem scrollenden Screen, daher Column statt LazyColumn
@@ -101,15 +113,88 @@ fun ModeratorRequestsScreen(
                     HorizontalDivider()
                 }
             }
-            if (state.hasMore) {
-                TextButton(onClick = onShowMore, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)) {
-                    Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(stringResource(R.string.moderator_requests_show_more))
-                }
+            if (state.hasMore) ShowMoreButton(onShowMore, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
+        }
+    }
+}
+
+/** Inhalt des beigen Bereichs: Vorschläge, neueste zuerst. Nach links wischen löscht einen Vorschlag. */
+@Composable
+private fun ColumnScope.SuggestionsSection(
+    state: ModeratorRequestsUiState,
+    onRemoveSuggestion: (String) -> Unit,
+    onShowMoreSuggestions: () -> Unit,
+) {
+    Text(stringResource(R.string.moderator_requests_suggestions), style = MaterialTheme.typography.titleMedium)
+    if (!state.hasSuggestions) {
+        EmptyText(stringResource(R.string.moderator_requests_no_suggestions))
+        return
+    }
+    // Eigene Spalte, damit zwischen Zeilen und Trennlinien kein Abstand des Bereichs liegt
+    Column {
+        state.visibleSuggestions.forEach { suggestion ->
+            // key: Nach „Rückgängig“ kommt die Zeile mit frischem Wischzustand zurück
+            key(suggestion.id) {
+                SuggestionRow(suggestion.text, onRemove = { onRemoveSuggestion(suggestion.id) })
+                HorizontalDivider()
             }
         }
     }
+    if (state.hasMoreSuggestions) ShowMoreButton(onShowMoreSuggestions, modifier = Modifier.align(Alignment.CenterHorizontally))
+}
+
+/** Nur von rechts nach links wischbar, dahinter erscheint ein roter Bereich mit Papierkorb. Für TalkBack gibt es die Aktion „Löschen“. */
+@Composable
+private fun SuggestionRow(
+    text: String,
+    onRemove: () -> Unit,
+) {
+    val deleteLabel = stringResource(R.string.moderator_requests_delete)
+    SwipeToDismissBox(
+        state = rememberSwipeToDismissBoxState(),
+        enableDismissFromStartToEnd = false,
+        onDismiss = { onRemove() },
+        backgroundContent = {
+            Box(
+                contentAlignment = Alignment.CenterEnd,
+                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error).padding(end = 20.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = MaterialTheme.colorScheme.onError)
+            }
+        },
+        modifier = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(deleteLabel) { onRemove(); true }) },
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.titleSmall,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    // Deckt den roten Bereich ab, bis gewischt wird
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(vertical = 14.dp),
+        )
+    }
+}
+
+@Composable
+private fun ShowMoreButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TextButton(onClick = onClick, modifier = modifier) {
+        Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(R.string.moderator_requests_show_more))
+    }
+}
+
+@Composable
+private fun EmptyText(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic, modifier = modifier)
 }
 
 /** Ein Titel mit Platz und Anzahl der Wünsche. Antippen macht nichts. */
@@ -172,11 +257,22 @@ private fun ModeratorRequestsScreenPreview() {
         (1..7).map { i ->
             RequestedTrack(Track("t$i", "Titel $i", "Interpret $i", null, null, null), requestCount = 8 - i, lastRequestedAt = now)
         }
-    RadioappTheme { ModeratorRequestsScreen(ModeratorRequestsUiState(tracks = tracks), onToggleSort = {}, onShowMore = {}) }
+    val suggestions = (1..3).map { SongSuggestion("s$it", "Vorschlag $it", now) }
+    RadioappTheme {
+        ModeratorRequestsScreen(
+            ModeratorRequestsUiState(tracks = tracks, suggestions = suggestions),
+            onToggleSort = {},
+            onShowMore = {},
+            onRemoveSuggestion = {},
+            onShowMoreSuggestions = {},
+        )
+    }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun ModeratorRequestsScreenEmptyPreview() {
-    RadioappTheme { ModeratorRequestsScreen(ModeratorRequestsUiState(), onToggleSort = {}, onShowMore = {}) }
+    RadioappTheme {
+        ModeratorRequestsScreen(ModeratorRequestsUiState(), onToggleSort = {}, onShowMore = {}, onRemoveSuggestion = {}, onShowMoreSuggestions = {})
+    }
 }

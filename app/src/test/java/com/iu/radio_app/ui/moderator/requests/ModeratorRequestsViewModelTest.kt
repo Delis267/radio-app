@@ -5,11 +5,14 @@ import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.iu.radio_app.MainDispatcherRule
+import com.iu.radio_app.R
 import com.iu.radio_app.data.songrequest.SongRequestRepository
 import com.iu.radio_app.model.RequestedTrack
 import com.iu.radio_app.model.SongRequest
+import com.iu.radio_app.model.SongSuggestion
 import com.iu.radio_app.model.Track
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -87,17 +90,63 @@ class ModeratorRequestsViewModelTest {
         assertThat(viewModel.uiState.value.visibleTracks.map { it.track.id }).containsExactly("b", "a")
     }
 
+    @Test
+    fun `Vorschlaege zeigen 5, Mehr anzeigen laedt 5 weitere und verschwindet am Ende`() {
+        songRequests.suggestions.value = (1..7).map { suggestion("s$it") }
+        val viewModel = viewModel()
+        assertThat(viewModel.uiState.value.visibleSuggestions.map { it.id }).containsExactly("s1", "s2", "s3", "s4", "s5")
+        assertThat(viewModel.uiState.value.hasMoreSuggestions).isTrue()
+
+        viewModel.onShowMoreSuggestions()
+
+        assertThat(viewModel.uiState.value.visibleSuggestions).hasSize(7)
+        assertThat(viewModel.uiState.value.hasMoreSuggestions).isFalse()
+    }
+
+    @Test
+    fun `Wischen blendet den Vorschlag aus, Rueckgaengig holt ihn zurueck`() {
+        songRequests.suggestions.value = listOf(suggestion("s1"), suggestion("s2"))
+        val viewModel = viewModel()
+
+        viewModel.onRemoveSuggestion("s1")
+        assertThat(viewModel.uiState.value.visibleSuggestions.map { it.id }).containsExactly("s2")
+        assertThat(viewModel.uiState.value.message).isEqualTo(R.string.moderator_requests_suggestion_removed)
+
+        viewModel.onMessageShown()
+        viewModel.onUndoRemove()
+        assertThat(viewModel.uiState.value.visibleSuggestions.map { it.id }).containsExactly("s1", "s2")
+        assertThat(viewModel.uiState.value.message).isNull()
+    }
+
+    @Test
+    fun `weggewischte Vorschlaege zaehlen bei Mehr anzeigen und Leertext nicht mit`() {
+        songRequests.suggestions.value = (1..6).map { suggestion("s$it") }
+        val viewModel = viewModel()
+        assertThat(viewModel.uiState.value.hasMoreSuggestions).isTrue()
+
+        viewModel.onRemoveSuggestion("s1")
+        assertThat(viewModel.uiState.value.visibleSuggestions).hasSize(5)
+        assertThat(viewModel.uiState.value.hasMoreSuggestions).isFalse()
+
+        (2..6).forEach { viewModel.onRemoveSuggestion("s$it") }
+        assertThat(viewModel.uiState.value.hasSuggestions).isFalse()
+    }
+
+    private fun suggestion(id: String) = SongSuggestion(id, "Vorschlag $id", START)
+
     private fun requested(
         id: String,
         count: Int,
         minute: Int,
     ) = RequestedTrack(Track(id, "Titel $id", "Interpret", null, null, null), count, START + minute.minutes)
 
-    /** Liefert nur [requestedTracks], mehr braucht die Ansicht nicht. */
+    /** Liefert nur [requestedTracks] und [allSuggestions], mehr braucht die Ansicht nicht. */
     private class FakeSongRequestRepository : SongRequestRepository {
         val tracks = MutableStateFlow<List<RequestedTrack>>(emptyList())
+        val suggestions = MutableStateFlow<List<SongSuggestion>>(emptyList())
 
         override val requestedTracks: Flow<List<RequestedTrack>> = tracks
+        override val allSuggestions: Flow<List<SongSuggestion>> = suggestions
         override val openRequests: Flow<List<SongRequest>> = emptyFlow()
 
         override suspend fun request(trackId: String): Result<SongRequest> = error("nicht gebraucht")

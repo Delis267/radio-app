@@ -2,6 +2,7 @@ package com.iu.radio_app.data.songrequest
 
 import com.iu.radio_app.model.RequestedTrack
 import com.iu.radio_app.model.SongRequest
+import com.iu.radio_app.model.SongSuggestion
 import com.iu.radio_app.model.Track
 import kotlin.time.Instant
 
@@ -66,4 +67,14 @@ object SongSuggestionDocument {
         userId: String,
         text: String,
     ): Map<String, Any?> = mapOf(USER_ID to userId, TEXT to text)
+
+    /** Liest einen Vorschlag, `null` bei fehlendem Text oder Zeitstempel (ADR 011: überspringen). */
+    fun toSuggestion(
+        id: String,
+        fields: Map<String, Any?>,
+        createdAt: Instant?,
+    ): SongSuggestion? {
+        val text = fields[TEXT] as? String ?: return null
+        return SongSuggestion(id, text, createdAt ?: return null)
+    }
 }

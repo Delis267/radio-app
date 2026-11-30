@@ -13,7 +13,7 @@ import com.iu.radio_app.R
 
 /**
  * Zeigt [message] einmal als Snackbar im gemeinsamen [snackbarHostState] und meldet danach [onShown].
- * Ohne [onRetry] nur eine kurze Info, mit [onRetry] bekommt sie den Button „Erneut versuchen“.
+ * Ohne [onRetry] nur eine kurze Info, mit [onRetry] bekommt sie einen Button mit [actionLabel], Standard „Erneut versuchen“.
  */
 @Composable
 fun MessageSnackbar(
@@ -21,9 +21,10 @@ fun MessageSnackbar(
     snackbarHostState: SnackbarHostState,
     onShown: () -> Unit,
     onRetry: (() -> Unit)? = null,
+    @StringRes actionLabel: Int = R.string.snackbar_retry,
 ) {
     val text = message?.let { stringResource(it) }
-    val retry = stringResource(R.string.snackbar_retry)
+    val retry = stringResource(actionLabel)
     // Immer die aktuellen Lambdas aufrufen, auch wenn sie sich ändern, während die Snackbar steht
     val currentOnShown by rememberUpdatedState(onShown)
     val currentOnRetry by rememberUpdatedState(onRetry)

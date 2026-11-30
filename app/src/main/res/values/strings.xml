@@ -137,6 +137,11 @@
     <string name="moderator_requests_sort_date">Datum</string>
     <string name="moderator_requests_show_more">Mehr anzeigen</string>
     <string name="moderator_requests_empty">Aktuell keine Songwünsche vorhanden</string>
+    <string name="moderator_requests_suggestions">Neue Songvorschläge</string>
+    <string name="moderator_requests_no_suggestions">Aktuell keine Songvorschläge vorhanden</string>
+    <string name="moderator_requests_suggestion_removed">Vorschlag gelöscht</string>
+    <string name="moderator_requests_delete">Löschen</string>
+    <string name="snackbar_undo">Rückgängig</string>
     <!-- Steht unter der Anzahl, die Zahl selbst ist ein eigener Text -->
     <plurals name="moderator_requests_count">
         <item quantity="one">Wunsch</item>

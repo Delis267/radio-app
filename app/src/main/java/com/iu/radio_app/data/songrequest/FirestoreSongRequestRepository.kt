@@ -9,6 +9,7 @@ import com.iu.radio_app.data.auth.AuthRepository
 import com.iu.radio_app.data.radio.RadioRepository
 import com.iu.radio_app.model.RequestedTrack
 import com.iu.radio_app.model.SongRequest
+import com.iu.radio_app.model.SongSuggestion
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -102,6 +103,20 @@ class FirestoreSongRequestRepository
                     }
                 }.orOnError("Gewünschte Titel", emptyList())
 
+        /** Alle Vorschläge, die Regeln lassen jede angemeldete Person lesen. Sortiert auf dem Gerät wie [openRequests]. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        override val allSuggestions: Flow<List<SongSuggestion>> =
+            userId
+                .flatMapLatest { id ->
+                    if (id == null) {
+                        flowOf(emptyList())
+                    } else {
+                        suggestions
+                            .snapshots()
+                            .map { snapshot -> snapshot.documents.mapNotNull { it.toSuggestion() }.sortedByDescending { it.createdAt } }
+                    }
+                }.orOnError("Vorschläge", emptyList())
+
         /** Löscht den Wunsch (ADR 011). Fehler werden nur geloggt, der Watcher versucht es beim nächsten Spielen erneut. */
         override suspend fun markPlayed(requestId: String) {
             runCatching { requests.document(requestId).delete().await() }
@@ -117,6 +132,16 @@ class FirestoreSongRequestRepository
                     ?.let { Instant.fromEpochSeconds(it.seconds, it.nanoseconds) }
             return SongRequestDocument.toSongRequest(id, fields, createdAt, radio.catalog).also {
                 if (it == null) Log.w(TAG, "Wunsch ${reference.path} unvollständig oder unbekannt, übersprungen")
+            }
+        }
+
+        private fun DocumentSnapshot.toSuggestion(): SongSuggestion? {
+            val fields = data ?: return null
+            val createdAt =
+                getTimestamp(SongSuggestionDocument.CREATED_AT, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    ?.let { Instant.fromEpochSeconds(it.seconds, it.nanoseconds) }
+            return SongSuggestionDocument.toSuggestion(id, fields, createdAt).also {
+                if (it == null) Log.w(TAG, "Vorschlag ${reference.path} unvollständig, übersprungen")
             }
         }
 
