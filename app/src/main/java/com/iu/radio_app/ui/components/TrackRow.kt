@@ -14,8 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.iu.radio_app.R
 import com.iu.radio_app.model.Track
 import com.iu.radio_app.ui.theme.RadioappTheme
 
@@ -38,8 +40,12 @@ fun TrackRow(
         modifier = modifier.fillMaxWidth(),
     ) {
         if (rank != null) {
-            // Feste Mindestbreite für bis zu drei Stellen, damit die Cover untereinander bündig bleiben
-            Text(rank.toString(), style = MaterialTheme.typography.titleLarge, modifier = Modifier.widthIn(min = RANK_MIN_WIDTH))
+            // Feste Mindestbreite für bis zu zwei Stellen, damit die Cover untereinander bündig bleiben
+            Text(
+                stringResource(R.string.track_rank, rank),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.widthIn(min = RANK_MIN_WIDTH),
+            )
         }
         CoverImage(track.coverUrl, modifier = Modifier.size(48.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -50,8 +56,8 @@ fun TrackRow(
     }
 }
 
-/** Breite der Platznummer „333“ in `titleLarge`, geschätzt. */
-private val RANK_MIN_WIDTH = 40.dp
+/** Breite der Platznummer „99.“ in `titleLarge`, geschätzt. Ab Platz 100 wird die Spalte breiter. */
+private val RANK_MIN_WIDTH = 32.dp
 
 @Preview(showBackground = true)
 @Composable

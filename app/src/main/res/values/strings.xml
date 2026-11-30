@@ -41,6 +41,8 @@
 
     <!-- Komponenten -->
     <string name="live_tag_default">Live</string>
+    <!-- Platznummer in einer Rangliste, z. B. „1.“ -->
+    <string name="track_rank">%1$d.</string>
     <plurals name="rating_star">
         <item quantity="one">Mit %1$d Stern bewerten</item>
         <item quantity="other">Mit %1$d Sternen bewerten</item>

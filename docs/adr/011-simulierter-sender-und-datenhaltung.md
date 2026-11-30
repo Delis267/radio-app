@@ -24,8 +24,10 @@ Die App ist eine Companion-App zu einem Sender, den es nicht gibt. Wir trennen d
   Er gilt als gespielt, wenn sein Titel laut berechneter Playlist nach dem Zeitpunkt des Wunschs lief.
 - Gespielte Wünsche werden aus Firestore gelöscht. Das übernimmt die App der Person, die sich den Titel gewünscht hat,
   sobald sie das Spielen bemerkt. Kein Client darf fremde Wünsche löschen.
-  Bis dahin filtern alle Ansichten gespielte Wünsche selbst heraus, z. B. die Ansicht der Moderation,
-  falls die App der wünschenden Person gerade nicht läuft.
+- Bekannte Lücke, bewusst hingenommen: Die App bemerkt das Spielen nur, solange sie läuft, und nur am gerade laufenden Titel.
+  Ist sie geschlossen, während der Titel läuft, bleibt der Wunsch in Firestore, bis der Titel wieder bei offener App läuft.
+  Die Ansichten filtern gespielte Wünsche nicht selbst heraus. Die Moderation sieht solche Wünsche deshalb weiter als offen.
+  Bevorzugt wäre ein Backend, das gespielte Wünsche für alle löscht (siehe Alternativen).
 
 # Umsetzung
 Stand heute: Bewertungen, Songwünsche und Vorschläge liegen in Firestore, der Schalter für Benachrichtigungen im Speicher des Geräts (Stub).
@@ -145,7 +147,10 @@ Gäbe es den Sender doch, würde nur `SimulatedStation` durch eine andere Implem
 die die Schnittstelle des Senders anspricht.
 Weil niemand den Ablauf schreibt, brauchen wir weder Cloud Functions, die es nur im kostenpflichtigen Blaze-Tarif gibt,
 noch ein Skript, das neben der App laufen muss.
-Durch das Löschen bleiben in Firestore nur offene Wünsche, und eine Meldung „Wunsch gespielt“ kommt höchstens einmal.
+Durch das Löschen bleiben in Firestore nur offene Wünsche, solange die App der wünschenden Person beim Spielen läuft,
+und eine Meldung „Wunsch gespielt“ kommt höchstens einmal.
+Die Lücke bei geschlossener App nehmen wir hin: Es ist ein Studienprojekt ohne Budget, ein Backend mit Blaze-Tarif
+oder dauerhaftem Betrieb kommt dafür nicht in Frage.
 Der berechnete Ablauf ist in Tests mit fester Uhr vorhersagbar (ADR 006).
 
 # Alternativen
@@ -158,6 +163,12 @@ Der berechnete Ablauf ist in Tests mit fester Uhr vorhersagbar (ADR 006).
   - einem Simulator-Skript mit Admin SDK: Das Radio läuft nur, solange jemand das Skript startet.
   - der App, eine Transaktion sorgt dafür, dass nur ein Gerät weiterschaltet:
     Läuft nur, solange irgendeine App offen ist, und die Regeln müssten Clients die Senderdaten schreiben lassen.
+- Gespielte Wünsche in jeder Ansicht selbst herausfiltern, z. B. in der Ansicht der Moderation.
+  Die Liste stimmt dann auch bei geschlossener App, aber `RadioRepository` bräuchte eine Abfrage „wann lief Titel X zuletzt“,
+  und gefiltert werden müsste vor dem Zusammenfassen je Titel, also für jeden einzelnen Wunsch.
+- Ein Backend, das gespielte Wünsche für alle löscht (Cloud Function per Zeitplan oder Skript mit Admin SDK).
+  Die Liste stimmt immer, aber es braucht den Blaze-Tarif oder einen Service-Account-Schlüssel und einen dauerhaften Betrieb.
+  Mit Budget wäre das die bevorzugte Lösung.
 - Simulator mit eigenem Takt ab App-Start (wie bisher `StubRadio`).
   Einfach, aber jedes Gerät zeigt einen anderen Titel, und ob ein Wunsch gespielt wurde, hinge vom Gerät ab.
 - Sendungen zu festen Tageszeiten statt im Wechsel nach jeder Playlist. Realistischer, aber braucht eine Zeitzone

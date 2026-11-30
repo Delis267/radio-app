@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -109,11 +111,12 @@ fun ModeratorRequestsScreen(
             // Liste ist kurz und steht in einem scrollenden Screen, daher Column statt LazyColumn
             state.visibleTracks.forEachIndexed { index, requested ->
                 key(requested.track.id) {
+                    // Trennstrich nur zwischen Songs, unter dem letzten hängt er an „Mehr anzeigen“
+                    if (index > 0) HorizontalDivider()
                     RankedRow(requested, rank = index + 1)
-                    HorizontalDivider()
                 }
             }
-            if (state.hasMore) ShowMoreButton(onShowMore, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
+            if (state.hasMore) ShowMoreButton(onShowMore)
         }
     }
 }
@@ -132,15 +135,15 @@ private fun ColumnScope.SuggestionsSection(
     }
     // Eigene Spalte, damit zwischen Zeilen und Trennlinien kein Abstand des Bereichs liegt
     Column {
-        state.visibleSuggestions.forEach { suggestion ->
+        state.visibleSuggestions.forEachIndexed { index, suggestion ->
             // key: Nach „Rückgängig“ kommt die Zeile mit frischem Wischzustand zurück
             key(suggestion.id) {
+                if (index > 0) HorizontalDivider(color = SUGGESTION_DIVIDER)
                 SuggestionRow(suggestion.text, onRemove = { onRemoveSuggestion(suggestion.id) })
-                HorizontalDivider()
             }
         }
+        if (state.hasMoreSuggestions) ShowMoreButton(onShowMoreSuggestions, dividerColor = SUGGESTION_DIVIDER)
     }
-    if (state.hasMoreSuggestions) ShowMoreButton(onShowMoreSuggestions, modifier = Modifier.align(Alignment.CenterHorizontally))
 }
 
 /** Nur von rechts nach links wischbar, dahinter erscheint ein roter Bereich mit Papierkorb. Für TalkBack gibt es die Aktion „Löschen“. */
@@ -177,15 +180,22 @@ private fun SuggestionRow(
     }
 }
 
+// TODO: Farbe ohne Rolle im Theme (Figma #D8CAC1), nur für Trennstriche auf beigem Hintergrund (surfaceContainer)
+private val SUGGESTION_DIVIDER = Color(0xFFD8CAC1)
+
+/** „Mehr anzeigen“ mit Trennstrich darüber, der Strich unter dem letzten Eintrag gehört zum Button. */
 @Composable
 private fun ShowMoreButton(
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    dividerColor: Color = DividerDefaults.color,
 ) {
-    TextButton(onClick = onClick, modifier = modifier) {
-        Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(stringResource(R.string.moderator_requests_show_more))
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = dividerColor)
+        TextButton(onClick = onClick, modifier = Modifier.padding(top = 8.dp)) {
+            Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.moderator_requests_show_more))
+        }
     }
 }
 
