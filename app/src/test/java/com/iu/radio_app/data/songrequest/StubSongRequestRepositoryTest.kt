@@ -47,32 +47,24 @@ class StubSongRequestRepositoryTest {
         }
 
     @Test
-    fun `unbekannter Titel und leerer Vorschlag schlagen fehl`() =
+    fun `unbekannter Titel, leerer und zu langer Vorschlag schlagen fehl`() =
         runTest {
             assertThat(repository.request("unbekannt").isFailure).isTrue()
             assertThat(repository.suggest("   ").isFailure).isTrue()
+            assertThat(repository.suggest("x".repeat(SongRequestRepository.MAX_SUGGESTION_LENGTH + 1)).isFailure).isTrue()
             assertThat(repository.suggest("Nena, Leuchtturm").isSuccess).isTrue()
         }
 
+    // TODO: Mit dem Aktivieren von markPlayed wieder prüfen: gespielt ist nicht mehr offen, zählt nicht mehr
+    //  und lässt sich erneut wünschen
     @Test
-    fun `gespielter Wunsch ist nicht mehr offen und zaehlt nicht mehr`() =
-        runTest {
-            val wish = repository.request("dont-stop-me-now").getOrThrow()
-            repository.request("bad-guy").getOrThrow()
-
-            repository.markPlayed(wish.id)
-
-            assertThat(repository.openRequests.first().map { it.track.id }).containsExactly("bad-guy")
-            assertThat(repository.requestedTracks.first().map { it.track.id }).containsExactly("bad-guy")
-        }
-
-    @Test
-    fun `nach dem Spielen kann man sich den Titel erneut wuenschen`() =
+    fun `gespielter Wunsch bleibt vorerst offen, markPlayed ist aus`() =
         runTest {
             val wish = repository.request("dont-stop-me-now").getOrThrow()
 
             repository.markPlayed(wish.id)
 
-            assertThat(repository.request("dont-stop-me-now").isSuccess).isTrue()
+            assertThat(repository.openRequests.first().map { it.track.id }).containsExactly("dont-stop-me-now")
+            assertThat(repository.requestedTracks.first().map { it.track.id }).containsExactly("dont-stop-me-now")
         }
 }

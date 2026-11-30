@@ -133,16 +133,18 @@ private fun ColumnScope.SuggestionsSection(
         EmptyText(stringResource(R.string.moderator_requests_no_suggestions))
         return
     }
+    // Textfarbe leicht durchsichtig: dunkler als outlineVariant, der beige Hintergrund scheint durch
+    val dividerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = SUGGESTION_DIVIDER_ALPHA)
     // Eigene Spalte, damit zwischen Zeilen und Trennlinien kein Abstand des Bereichs liegt
     Column {
         state.visibleSuggestions.forEachIndexed { index, suggestion ->
             // key: Nach „Rückgängig“ kommt die Zeile mit frischem Wischzustand zurück
             key(suggestion.id) {
-                if (index > 0) HorizontalDivider(color = SUGGESTION_DIVIDER)
+                if (index > 0) HorizontalDivider(color = dividerColor)
                 SuggestionRow(suggestion.text, onRemove = { onRemoveSuggestion(suggestion.id) })
             }
         }
-        if (state.hasMoreSuggestions) ShowMoreButton(onShowMoreSuggestions, dividerColor = SUGGESTION_DIVIDER)
+        if (state.hasMoreSuggestions) ShowMoreButton(onShowMoreSuggestions, dividerColor = dividerColor)
     }
 }
 
@@ -180,8 +182,8 @@ private fun SuggestionRow(
     }
 }
 
-// TODO: Farbe ohne Rolle im Theme (Figma #D8CAC1), nur für Trennstriche auf beigem Hintergrund (surfaceContainer)
-private val SUGGESTION_DIVIDER = Color(0xFFD8CAC1)
+/** Deckkraft der Trennstriche im beigen Bereich der Vorschläge. */
+private const val SUGGESTION_DIVIDER_ALPHA = 0.15f
 
 /** „Mehr anzeigen“ mit Trennstrich darüber, der Strich unter dem letzten Eintrag gehört zum Button. */
 @Composable

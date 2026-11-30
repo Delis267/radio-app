@@ -28,7 +28,7 @@ import kotlin.time.Instant
  * [SongRequestRepository] auf Firestore mit Live-Updates (ADR 003, ADR 011).
  * Aufbau der Dokumente in [SongRequestDocument] und [SongSuggestionDocument].
  *
- * Ein Dokument ist ein offener Wunsch, [markPlayed] löscht es. Ob ein Wunsch gespielt ist, erkennt [SongRequestWatcher].
+ * Ein Dokument ist ein offener Wunsch, [markPlayed] soll es löschen (vorerst nur Log). Ob ein Wunsch gespielt ist, erkennt [SongRequestWatcher].
  * Lesefehler werden geloggt und als „keine Wünsche“ geliefert, Schreibfehler kommen als [Result.failure] zurück.
  */
 @Singleton
@@ -64,7 +64,7 @@ class FirestoreSongRequestRepository
             runCatching {
                 val text = artistAndTitle.trim()
                 require(text.isNotEmpty()) { "Suggestion must not be blank" }
-                require(text.length <= SongSuggestionDocument.MAX_LENGTH) { "Suggestion too long" }
+                require(text.length <= SongRequestRepository.MAX_SUGGESTION_LENGTH) { "Suggestion too long" }
                 val uid = checkNotNull(auth.currentUser.first()?.id) { "Vorschlagen nur mit Anmeldung" }
                 suggestions
                     .add(SongSuggestionDocument.fields(uid, text) + (SongSuggestionDocument.CREATED_AT to FieldValue.serverTimestamp()))
@@ -88,8 +88,6 @@ class FirestoreSongRequestRepository
                     }
                 }.orOnError("Offene Wünsche", emptyList())
 
-        // TODO: ADR 011 verlangt, gespielte Wünsche hier selbst herauszufiltern, falls die App der wünschenden Person nicht läuft.
-        //  Dafür fehlt RadioRepository noch eine Abfrage „wann lief Titel X zuletzt“. Kommt mit der Wunschansicht der Moderation.
         @OptIn(ExperimentalCoroutinesApi::class)
         override val requestedTracks: Flow<List<RequestedTrack>> =
             userId
@@ -117,11 +115,14 @@ class FirestoreSongRequestRepository
                     }
                 }.orOnError("Vorschläge", emptyList())
 
-        /** Löscht den Wunsch (ADR 011). Fehler werden nur geloggt, der Watcher versucht es beim nächsten Spielen erneut. */
+        /** Soll den gespielten Wunsch löschen (ADR 011), vorerst nur Log. */
+        // TODO: Löschen vorerst aus, sonst leert sich die Liste der Moderation bei so wenigen Testdaten dauernd.
+        //  Zum Aktivieren den Log ersetzen durch:
+        //  runCatching { requests.document(requestId).delete().await() }
+        //      .onSuccess { Log.i(TAG, "Wunsch $requestId gespielt und gelöscht") }
+        //      .onFailure { Log.w(TAG, "Wunsch $requestId nicht gelöscht", it) }
         override suspend fun markPlayed(requestId: String) {
-            runCatching { requests.document(requestId).delete().await() }
-                .onSuccess { Log.i(TAG, "Wunsch $requestId gespielt und gelöscht") }
-                .onFailure { Log.w(TAG, "Wunsch $requestId nicht gelöscht", it) }
+            Log.i(TAG, "Wunsch $requestId gespielt, würde ihn jetzt löschen (vorerst aus)")
         }
 
         private fun DocumentSnapshot.toSongRequest(): SongRequest? {

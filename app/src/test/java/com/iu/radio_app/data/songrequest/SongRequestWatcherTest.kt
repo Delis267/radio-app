@@ -72,8 +72,9 @@ class SongRequestWatcherTest {
             assertThat(announced.map { it.track }).containsExactly(CATALOG[1])
         }
 
+    // TODO: Mit dem Aktivieren von markPlayed wieder isEmpty() erwarten
     @Test
-    fun `laeuft der Titel, ist der Wunsch gespielt`() =
+    fun `laeuft der Titel, bleibt der Wunsch vorerst offen`() =
         runTest {
             startWatcher()
             songRequests.request(CATALOG[1].id).getOrThrow()
@@ -81,7 +82,7 @@ class SongRequestWatcherTest {
             advanceTimeBy(INTERVAL)
             runCurrent()
 
-            assertThat(songRequests.openRequests.first()).isEmpty()
+            assertThat(songRequests.openRequests.first().map { it.track }).containsExactly(CATALOG[1])
         }
 
     @Test

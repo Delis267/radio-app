@@ -48,15 +48,15 @@ service cloud.firestore {
       }
     }
 
-    // Vorschläge für Titel außerhalb des Katalogs, Aufbau siehe SuggestionDocument in SongRequestDocument.kt.
+    // Vorschläge für Titel außerhalb des Katalogs, Aufbau siehe SongSuggestionDocument in SongRequestDocument.kt.
     match /songSuggestions/{suggestionId} {
       allow read: if signedIn();
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['userId', 'text', 'createdAt'])
         && request.resource.data.userId == request.auth.uid
-        // Höchstlänge wie SuggestionDocument.MAX_LENGTH
+        // Höchstlänge wie SongRequestRepository.MAX_SUGGESTION_LENGTH, die App allein lässt sich umgehen
         && request.resource.data.text is string
-        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 80
         && request.resource.data.createdAt == request.time;
     }
 

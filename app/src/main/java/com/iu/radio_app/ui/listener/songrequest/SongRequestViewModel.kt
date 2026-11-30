@@ -103,7 +103,9 @@ class SongRequestViewModel
 
         fun onToggleSuggestion() = state.update { it.copy(suggestionExpanded = !it.suggestionExpanded) }
 
-        fun onSuggestionChange(suggestion: String) = state.update { it.copy(suggestion = suggestion) }
+        /** Mehr als [SongRequestRepository.MAX_SUGGESTION_LENGTH] Zeichen lassen sich nicht eingeben */
+        fun onSuggestionChange(suggestion: String) =
+            state.update { it.copy(suggestion = suggestion.take(SongRequestRepository.MAX_SUGGESTION_LENGTH)) }
 
         /** Ohne Text passiert nichts, der Button ist dann ohnehin deaktiviert. */
         fun submitSuggestion() {

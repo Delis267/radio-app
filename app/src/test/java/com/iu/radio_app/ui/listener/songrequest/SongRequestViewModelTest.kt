@@ -13,6 +13,7 @@ import com.iu.radio_app.MainDispatcherRule
 import com.iu.radio_app.R
 import com.iu.radio_app.data.notification.StubNotificationSettingsRepository
 import com.iu.radio_app.data.radio.stoppedStation
+import com.iu.radio_app.data.songrequest.SongRequestRepository
 import com.iu.radio_app.data.songrequest.StubSongRequestRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -139,6 +140,13 @@ class SongRequestViewModelTest {
             assertThat(state.suggestion).isEqualTo("")
             assertThat(state.isSearching).isFalse()
         }
+
+    @Test
+    fun `Vorschlag laesst sich nur bis zur Hoechstlaenge eingeben`() {
+        viewModel.onSuggestionChange("x".repeat(SongRequestRepository.MAX_SUGGESTION_LENGTH + 5))
+
+        assertThat(state.suggestion.length).isEqualTo(SongRequestRepository.MAX_SUGGESTION_LENGTH)
+    }
 
     @Test
     fun `leerer Vorschlag wird nicht gesendet`() =

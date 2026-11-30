@@ -14,7 +14,7 @@ enum class RequestSort {
 }
 
 data class ModeratorRequestsUiState(
-    /** Alle gewünschten Titel, unsortiert. Angezeigt wird [visibleTracks]. */
+    /** Alle gewünschten Titel, meistgewünschte zuerst wie vom Repository geliefert. Angezeigt wird [visibleTracks]. */
     val tracks: List<RequestedTrack> = emptyList(),
     val sort: RequestSort = RequestSort.FREQUENCY,
     /** Wie viele Einträge sichtbar sind, „Mehr anzeigen“ erhöht um [PAGE_SIZE]. Bleibt beim Umsortieren gleich. */
@@ -35,7 +35,7 @@ data class ModeratorRequestsUiState(
     val visibleTracks: List<RequestedTrack>
         get() =
             when (sort) {
-                RequestSort.FREQUENCY -> tracks.sortedWith(compareByDescending<RequestedTrack> { it.requestCount }.thenByDescending { it.lastRequestedAt })
+                RequestSort.FREQUENCY -> tracks
                 RequestSort.DATE -> tracks.sortedByDescending { it.lastRequestedAt }
             }.take(visibleCount)
 

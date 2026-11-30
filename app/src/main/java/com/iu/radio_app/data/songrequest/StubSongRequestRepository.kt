@@ -48,16 +48,17 @@ class StubSongRequestRepository(
         return Result.success(request)
     }
 
+    // TODO: Vorerst aus, wie im FirestoreSongRequestRepository. Zum Aktivieren den Log ersetzen durch:
+    //  requests.update { all -> all.map { if (it.id == requestId) it.markedPlayed() else it } }
     override suspend fun markPlayed(requestId: String) {
-        requests.update { all -> all.map { if (it.id == requestId) it.markedPlayed() else it } }
-        Log.i(TAG, "Wunsch $requestId gespielt, nicht mehr offen")
+        Log.i(TAG, "Wunsch $requestId gespielt, würde ihn jetzt als gespielt markieren (vorerst aus)")
     }
 
     override suspend fun suggest(artistAndTitle: String): Result<Unit> {
         val text = artistAndTitle.trim()
-        if (text.isEmpty()) {
-            Log.w(TAG, "Vorschlag abgelehnt: leerer Text")
-            return Result.failure(IllegalArgumentException("Suggestion must not be blank"))
+        if (text.isEmpty() || text.length > SongRequestRepository.MAX_SUGGESTION_LENGTH) {
+            Log.w(TAG, "Vorschlag abgelehnt: leer oder länger als ${SongRequestRepository.MAX_SUGGESTION_LENGTH} Zeichen")
+            return Result.failure(IllegalArgumentException("Suggestion must have 1 to ${SongRequestRepository.MAX_SUGGESTION_LENGTH} characters"))
         }
         storedSuggestions.update { it + SongSuggestion("suggestion-${nextSuggestionId++}", text, clock.now()) }
         Log.i(TAG, "Vorschlag eingereicht: \"$text\" (insgesamt ${storedSuggestions.value.size})")

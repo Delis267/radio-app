@@ -33,7 +33,7 @@ class ModeratorRequestsViewModelTest {
 
     @Test
     fun `sortiert standardmaessig nach Haeufigkeit, Platz 1 ist der meistgewuenschte`() {
-        songRequests.tracks.value = listOf(requested("a", count = 1, minute = 3), requested("b", count = 4, minute = 1))
+        songRequests.tracks.value = listOf(requested("b", count = 4, minute = 1), requested("a", count = 1, minute = 3))
 
         val state = viewModel().uiState.value
 
@@ -43,7 +43,7 @@ class ModeratorRequestsViewModelTest {
 
     @Test
     fun `Datum sortiert den zuletzt gewuenschten nach oben, erneutes Tippen wieder nach Haeufigkeit`() {
-        songRequests.tracks.value = listOf(requested("a", count = 1, minute = 3), requested("b", count = 4, minute = 1))
+        songRequests.tracks.value = listOf(requested("b", count = 4, minute = 1), requested("a", count = 1, minute = 3))
         val viewModel = viewModel()
 
         viewModel.onToggleSort()
@@ -85,7 +85,7 @@ class ModeratorRequestsViewModelTest {
         songRequests.tracks.value = listOf(requested("a", count = 2, minute = 1), requested("b", count = 1, minute = 2))
         val viewModel = viewModel()
 
-        songRequests.tracks.value = listOf(requested("a", count = 2, minute = 1), requested("b", count = 3, minute = 5))
+        songRequests.tracks.value = listOf(requested("b", count = 3, minute = 5), requested("a", count = 2, minute = 1))
 
         assertThat(viewModel.uiState.value.visibleTracks.map { it.track.id }).containsExactly("b", "a")
     }
@@ -140,7 +140,7 @@ class ModeratorRequestsViewModelTest {
         minute: Int,
     ) = RequestedTrack(Track(id, "Titel $id", "Interpret", null, null, null), count, START + minute.minutes)
 
-    /** Liefert nur [requestedTracks] und [allSuggestions], mehr braucht die Ansicht nicht. */
+    /** Liefert nur [requestedTracks] (wie das Repository meistgewünschte zuerst) und [allSuggestions], mehr braucht die Ansicht nicht. */
     private class FakeSongRequestRepository : SongRequestRepository {
         val tracks = MutableStateFlow<List<RequestedTrack>>(emptyList())
         val suggestions = MutableStateFlow<List<SongSuggestion>>(emptyList())

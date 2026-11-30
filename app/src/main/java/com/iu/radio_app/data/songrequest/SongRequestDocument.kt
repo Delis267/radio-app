@@ -59,9 +59,6 @@ object SongSuggestionDocument {
     const val TEXT = "text"
     const val CREATED_AT = "createdAt"
 
-    /** Gleiche Grenze in firestore.rules, bei Änderung beide anpassen. */
-    const val MAX_LENGTH = 500
-
     /** Felder zum Schreiben, ohne [CREATED_AT]: den setzt das Repository als Zeitstempel des Servers. */
     fun fields(
         userId: String,

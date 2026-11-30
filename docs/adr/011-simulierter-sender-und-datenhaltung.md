@@ -115,7 +115,10 @@ flowchart LR
 
   Die feste ID erlaubt je Person höchstens einen offenen Wunsch pro Titel. Die Regeln erlauben nur Anlegen und Löschen, kein Ändern.
   Gespielte Wünsche löscht die App der wünschenden Person (`markPlayed`).
-- `songSuggestions/{automatische ID}` mit `userId`, `text` (1 bis 500 Zeichen) und `createdAt`. Nur Anlegen, kein Ändern oder Löschen.
+  Vorerst ist das aus, `markPlayed` schreibt in beiden Betriebsarten nur ins Log: Bei so wenigen Testdaten würde sich die Liste
+  der Moderation dauernd leeren. Bis es aktiv ist, bleiben gespielte Wünsche offen, die Meldung „kommt als Nächstes“ kommt
+  bei jeder Runde des Senders wieder, und dieselbe Person kann sich den Titel nicht erneut wünschen.
+- `songSuggestions/{automatische ID}` mit `userId`, `text` (1 bis 80 Zeichen) und `createdAt`. Nur Anlegen, kein Ändern oder Löschen.
 
 **Betriebsarten** (ADR 003)
 - Anmeldung, Bewertungen, Songwünsche und Vorschläge kommen standardmäßig aus Firebase, mit `radio.stubs=true` aus den Stubs.
@@ -128,7 +131,7 @@ flowchart LR
     damit man das Radio einschalten kann. Bei offener App als Banner, sonst über den Out-Port `UpNextNotifier`
     als System-Benachrichtigung, wenn eingeschaltet (`NotificationSettingsRepository`).
     Kommt der Titel schon direkt als Nächstes, erscheint die Meldung sofort nach dem Wünschen.
-  - Läuft der Titel, markiert er den Wunsch als gespielt. Die Regel dafür steht in `SongRequest.isFulfilledBy`.
+  - Läuft der Titel, markiert er den Wunsch als gespielt (vorerst nur Log, siehe oben). Die Regel dafür steht in `SongRequest.isFulfilledBy`.
 - Kein Push über Firebase Cloud Messaging: Senden bräuchte Cloud Functions (Blaze-Tarif) oder einen Service-Account-Schlüssel,
   und nur die App kennt den Ablauf. Die Meldung kommt deshalb nur, solange der Prozess der App lebt.
 - Ausblick mit einem echten Sender: Der Watcher funktioniert weiter, solange die App läuft, er hängt nur an `RadioRepository`.
