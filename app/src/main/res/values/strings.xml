@@ -130,5 +130,18 @@
     <string name="moderator_profile_summary_failed">Die Zusammenfassung konnte nicht erstellt werden. Versuch es noch einmal.</string>
     <string name="moderator_profile_comment_unknown_author">Hörer:in</string>
 
+    <!-- Songwünsche (Sicht der Moderator:in) -->
+    <string name="moderator_requests_title">Songwünsche</string>
+    <string name="moderator_requests_all">Alle Songwünsche</string>
+    <string name="moderator_requests_sort_frequency">Häufigkeit</string>
+    <string name="moderator_requests_sort_date">Datum</string>
+    <string name="moderator_requests_show_more">Mehr anzeigen</string>
+    <string name="moderator_requests_empty">Aktuell keine Songwünsche vorhanden</string>
+    <!-- Steht unter der Anzahl, die Zahl selbst ist ein eigener Text -->
+    <plurals name="moderator_requests_count">
+        <item quantity="one">Wunsch</item>
+        <item quantity="other">Wünsche</item>
+    </plurals>
+
 
 </resources>
