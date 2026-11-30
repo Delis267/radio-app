@@ -40,7 +40,7 @@ val Typography =
         headlineSmall = Default.headlineSmall.copy(fontFamily = Roboto),
         titleLarge = heading(size = 22, lineHeight = 28, letterSpacing = 0.0),
         titleMedium = heading(size = 18, lineHeight = 24, letterSpacing = 0.0),
-        titleSmall = Default.titleSmall.copy(fontFamily = Roboto),
+        titleSmall = heading(size = 14, lineHeight = 20, letterSpacing = 0.0),
         bodyLarge = Default.bodyLarge.copy(fontFamily = Roboto),
         bodyMedium = Default.bodyMedium.copy(fontFamily = Roboto),
         bodySmall = Default.bodySmall.copy(fontFamily = Roboto),

@@ -86,7 +86,7 @@ class SongRequestViewModelTest {
         }
 
     @Test
-    fun `Wunsch wird gesendet, Startansicht zeigt ihn als offen`() =
+    fun `Wunsch wird gesendet, Bestaetigung zeigt ihn, danach Startansicht mit ihm als offen`() =
         runTest {
             viewModel.onQueryChange("Nena")
             advanceUntilIdle()
@@ -95,8 +95,13 @@ class SongRequestViewModelTest {
             viewModel.onRequest(track)
             advanceUntilIdle()
 
-            assertThat(state.message).isEqualTo(R.string.song_request_sent)
+            assertThat(state.submittedTrack).isEqualTo(track)
+            assertThat(state.message).isNull()
             assertThat(state.isSearching).isFalse()
+
+            viewModel.onBackToRequests()
+
+            assertThat(state.submittedTrack).isNull()
             assertThat(state.openRequests.map { it.track }).containsExactly(track)
         }
 
@@ -108,7 +113,7 @@ class SongRequestViewModelTest {
             val track = state.searchResults!!.single()
             viewModel.onRequest(track)
             advanceUntilIdle()
-            viewModel.onMessageShown()
+            viewModel.onBackToRequests()
             viewModel.onQueryChange("Nena")
             advanceUntilIdle()
 

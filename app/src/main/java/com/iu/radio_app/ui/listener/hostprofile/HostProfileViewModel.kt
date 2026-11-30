@@ -100,7 +100,7 @@ class HostProfileViewModel
             }
 
         companion object {
-            // Dieselbe Grenze prüft firestore.rules, weil sich die App umgehen lässt
+            // Gleiche Grenze in firestore.rules (comment.size() <= 800), bei Änderung beide anpassen
             const val MAX_OPINION_LENGTH = 800
 
             val CARD_HOLD = 30.seconds

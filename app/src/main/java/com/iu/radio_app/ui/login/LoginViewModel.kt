@@ -32,7 +32,8 @@ class LoginViewModel
             viewModelScope.launch {
                 authRepository
                     .signIn(current.email.trim(), current.password)
-                    .onSuccess { state.update { it.copy(isLoading = false, password = "") } }
+                    // Formular leeren: das ViewModel lebt über die Sitzung hinaus, nach dem Abmelden sollen die Felder leer sein
+                    .onSuccess { state.value = LoginUiState() }
                     // Eine Meldung für jeden Fehler, auch ohne Netz (Entscheidung der Gruppe)
                     .onFailure { state.update { it.copy(isLoading = false, errorMessage = R.string.login_error_invalid_credentials) } }
             }

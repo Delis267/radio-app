@@ -174,12 +174,14 @@ class SimulatedStation(
                 email = "elise@radio-app.test",
             )
 
-        // Platzhalter, bis Name und Beschreibung feststehen
         val TOM =
             Host(
                 id = "tom-berger",
                 name = "Tom Berger",
-                description = "Platzhalter: Beschreibung von Tom.",
+                description =
+                    "Tom liebt kuriose Fakten, spannende Gespräche und Musik mit Ecken und Kanten. Mit trockenem Humor " +
+                        "und einer ordentlichen Portion Neugier überrascht er dich und seine Gäste immer wieder. " +
+                        "Ein Wunder, dass er noch keinen eigenen Podcast gestartet hat.",
                 photoUrl = hostPhoto("tom-berger"),
                 email = "tom@radio-app.test",
             )

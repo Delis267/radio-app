@@ -57,7 +57,7 @@
     <string name="host_thanks_title">Danke für deine Stimme!</string>
     <string name="host_thanks_text">Deine Bewertung wurde gespeichert. Dein Feedback hilft unseren Moderator:innen dabei das Programm zu verbessern.</string>
     <string name="host_rating_failed">Bewertung konnte nicht gespeichert werden</string>
-    <string name="host_rating_retry">Erneut versuchen</string>
+    <string name="snackbar_retry">Erneut versuchen</string>
 
     <!-- Songwunsch -->
     <string name="song_request_search_placeholder">Artist oder Songtitel</string>
@@ -80,7 +80,8 @@
     <string name="song_request_suggestion_placeholder">Interpret, Songtitel</string>
     <string name="song_request_suggestion_submit">Vorschlag einreichen</string>
     <!-- Prototyp: Rückmeldung als Toast -->
-    <string name="song_request_sent">Songwunsch wurde eingereicht</string>
+    <string name="song_request_sent">Dein Songwunsch wurde eingereicht</string>
+    <string name="song_request_back">Zurück zu deinen Songwünschen</string>
     <string name="song_request_already_requested">Diesen Song hast du dir schon gewünscht</string>
     <string name="song_request_failed">Songwunsch konnte nicht eingereicht werden</string>
     <string name="song_request_search_failed">Suche fehlgeschlagen. Bitte später erneut versuchen.</string>
@@ -99,7 +100,8 @@
     <string name="show_current_tag">Aktuelle Sendung</string>
     <string name="show_rate_title">Wie gefällt dir die aktuelle Sendung?</string>
     <string name="show_rate_submit">Sendung bewerten</string>
-    <string name="show_playlist_title">Zuletzt gespielte Songs</string>    <string name="show_no_tracks">Noch keine Titel gespielt</string>
+    <string name="show_playlist_title">Zuletzt gespielte Songs</string>
+    <string name="show_no_tracks">Noch keine Titel gespielt</string>
     <string name="show_no_show">Aktuell keine Sendung</string>
 
 

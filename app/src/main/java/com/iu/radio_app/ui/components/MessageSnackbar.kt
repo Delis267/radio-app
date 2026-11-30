@@ -1,0 +1,42 @@
+package com.iu.radio_app.ui.components
+
+import androidx.annotation.StringRes
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.res.stringResource
+import com.iu.radio_app.R
+
+/**
+ * Zeigt [message] einmal als Snackbar im gemeinsamen [snackbarHostState] und meldet danach [onShown].
+ * Ohne [onRetry] nur eine kurze Info, mit [onRetry] bekommt sie den Button „Erneut versuchen“.
+ */
+@Composable
+fun MessageSnackbar(
+    @StringRes message: Int?,
+    snackbarHostState: SnackbarHostState,
+    onShown: () -> Unit,
+    onRetry: (() -> Unit)? = null,
+) {
+    val text = message?.let { stringResource(it) }
+    val retry = stringResource(R.string.snackbar_retry)
+    // Immer die aktuellen Lambdas aufrufen, auch wenn sie sich ändern, während die Snackbar steht
+    val currentOnShown by rememberUpdatedState(onShown)
+    val currentOnRetry by rememberUpdatedState(onRetry)
+    LaunchedEffect(text) {
+        if (text == null) return@LaunchedEffect
+        val result =
+            if (currentOnRetry == null) {
+                snackbarHostState.showSnackbar(text)
+            } else {
+                // Long statt Indefinite: mit Aktion bliebe sie sonst stehen, bis man „Erneut versuchen“ tippt
+                snackbarHostState.showSnackbar(text, actionLabel = retry, duration = SnackbarDuration.Long)
+            }
+        currentOnShown()
+        if (result == SnackbarResult.ActionPerformed) currentOnRetry?.invoke()
+    }
+}

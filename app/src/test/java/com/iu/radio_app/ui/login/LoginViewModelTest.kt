@@ -47,7 +47,7 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun `erfolgreiche Anmeldung meldet die Person an und leert das Passwort`() =
+    fun `erfolgreiche Anmeldung meldet die Person an und leert das Formular`() =
         runTest {
             fillIn("test@radio.app", "passwort")
 
@@ -55,8 +55,7 @@ class LoginViewModelTest {
 
             val state = viewModel.uiState.value
             assertThat(repository.currentUser.value).isEqualTo(User("test@radio.app", "test@radio.app"))
-            assertThat(state.password).isEmpty()
-            assertThat(state.isLoading).isFalse()
+            assertThat(state).isEqualTo(LoginUiState())
         }
 
     @Test
