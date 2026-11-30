@@ -2,6 +2,7 @@ package com.iu.radio_app.ui.moderator.profile
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,12 +22,14 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iu.radio_app.R
+import com.iu.radio_app.model.ModerationSummary
 import com.iu.radio_app.model.Rating
 import com.iu.radio_app.model.RatingSummary
 import com.iu.radio_app.model.RatingTarget
@@ -63,7 +67,14 @@ fun ModeratorProfileRoute(
     viewModel: ModeratorProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ModeratorProfileScreen(state = state, onToggleOrder = viewModel::onToggleOrder, modifier = modifier)
+    // Läuft bei jedem Öffnen des Tabs, die KI-Zusammenfassung entsteht nur bei neuen Kommentaren
+    LaunchedEffect(viewModel) { viewModel.onOpened() }
+    ModeratorProfileScreen(
+        state = state,
+        onToggleOrder = viewModel::onToggleOrder,
+        onSummarize = viewModel::onSummarize,
+        modifier = modifier,
+    )
 }
 
 /** Kopf mit Bewertungen bleibt stehen, nur die Kommentare scrollen. */
@@ -71,6 +82,7 @@ fun ModeratorProfileRoute(
 fun ModeratorProfileScreen(
     state: ModeratorProfileUiState,
     onToggleOrder: () -> Unit,
+    onSummarize: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -80,7 +92,7 @@ fun ModeratorProfileScreen(
             else -> {
                 RatingHeader(state)
                 CommentsHeader(order = state.order, onToggleOrder = onToggleOrder)
-                CommentList(state.sortedComments, Modifier.weight(1f))
+                CommentList(state, onSummarize, Modifier.weight(1f))
             }
         }
     }
@@ -214,9 +226,11 @@ private fun CommentsHeader(
 
 @Composable
 private fun CommentList(
-    comments: List<Rating>,
+    state: ModeratorProfileUiState,
+    onSummarize: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val comments = state.sortedComments
     if (comments.isEmpty()) {
         Text(
             stringResource(R.string.moderator_profile_no_comments),
@@ -226,11 +240,67 @@ private fun CommentList(
         return
     }
     LazyColumn(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp)) {
+        if (state.showSummaryCard) {
+            item(key = "ai-summary") { SummaryCard(state, onSummarize) }
+        }
         itemsIndexed(comments) { index, comment ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             CommentRow(comment)
         }
     }
+}
+
+/** KI-Zusammenfassung über den Kommentaren. Neu erstellen geht nur, wenn neue Kommentare dazugekommen sind. */
+@Composable
+private fun SummaryCard(
+    state: ModeratorProfileUiState,
+    onSummarize: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier =
+            Modifier
+                .padding(top = 8.dp, bottom = 16.dp)
+                .fillMaxWidth()
+                .background(colors.surfaceContainerLowest, MaterialTheme.shapes.medium)
+                .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.medium)
+                .padding(16.dp),
+    ) {
+        Text(stringResource(R.string.moderator_profile_summary_title), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(8.dp))
+        // Entsteht automatisch beim Öffnen des Tabs, einen Button gibt es nur nach einem Fehler
+        state.aiSummary?.let { Text(it.text, style = MaterialTheme.typography.bodyMedium) }
+        when {
+            state.summarizing -> {
+                if (state.aiSummary != null) Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    SummaryNote(stringResource(R.string.moderator_profile_summary_running))
+                }
+            }
+            state.summaryFailed -> {
+                if (state.aiSummary != null) Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.moderator_profile_summary_failed), style = MaterialTheme.typography.bodySmall, color = colors.error)
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onSummarize,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                ) { Text(stringResource(R.string.snackbar_retry)) }
+            }
+            // Neue Kommentare bei offenem Tab: erst beim nächsten Öffnen zusammenfassen
+            state.canSummarize -> {
+                if (state.aiSummary != null) Spacer(Modifier.height(8.dp))
+                SummaryNote(stringResource(R.string.moderator_profile_summary_next_open))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryNote(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -311,8 +381,14 @@ private fun ModeratorProfilePreview() {
                     loaded = true,
                     summary = RatingSummary(mapOf(5 to 175, 4 to 7, 3 to 3, 2 to 2, 1 to 1)),
                     comments = previewComments,
+                    aiSummary =
+                        ModerationSummary(
+                            "Die Hörer:innen mögen deine Geschichten, wünschen sich aber ein ruhigeres Tempo.",
+                            previewComments.maxOf { it.createdAt },
+                        ),
                 ),
             onToggleOrder = {},
+            onSummarize = {},
         )
     }
 }
@@ -320,5 +396,5 @@ private fun ModeratorProfilePreview() {
 @Preview(showBackground = true, heightDp = 400)
 @Composable
 private fun ModeratorProfileNoRatingsPreview() {
-    RadioappTheme { ModeratorProfileScreen(state = ModeratorProfileUiState(loaded = true), onToggleOrder = {}) }
+    RadioappTheme { ModeratorProfileScreen(state = ModeratorProfileUiState(loaded = true), onToggleOrder = {}, onSummarize = {}) }
 }
