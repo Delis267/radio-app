@@ -14,7 +14,7 @@ Die App ist eine Companion-App zu einem Sender, den es nicht gibt. Wir trennen d
   nach der letzten wieder die erste. Daraus ergeben sich laufende Sendung, „Jetzt läuft“ und die Playlist.
   Nichts davon wird gespeichert, alle Geräte mit demselben Stand berechnen ohne Absprache dasselbe.
 - Die Reihenfolge legt allein der Sender fest. Wünsche ändern sie nicht.
-- **Firestore enthält nur Daten der App** (ADR 003): `songRequests`, `suggestions` und `ratings`.
+- **Firestore enthält nur Daten der App** (ADR 003): `songRequests`, `songSuggestions` und `ratings`.
   Nur Hörer:innen schreiben, und zwar nur eigene Dokumente. Die Moderation liest nur.
 - Beide Seiten sind nur über IDs der Senderdaten verknüpft (`trackId`, `showId`, `hostId`).
   Diese IDs ändern sich nie, neue Einträge sind jederzeit möglich.
@@ -28,7 +28,7 @@ Die App ist eine Companion-App zu einem Sender, den es nicht gibt. Wir trennen d
   falls die App der wünschenden Person gerade nicht läuft.
 
 # Umsetzung
-Stand heute: Bewertungen liegen in Firestore, Songwünsche und Vorschläge noch im Speicher des Geräts (Stub).
+Stand heute: Bewertungen, Songwünsche und Vorschläge liegen in Firestore, der Schalter für Benachrichtigungen im Speicher des Geräts (Stub).
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,6 @@ flowchart LR
 
     subgraph MEM["Im Speicher des Geräts"]
         direction TB
-        SRR["StubSongRequestRepository<br/>Songwünsche, Vorschläge"]
         NR["StubNotificationRepository<br/>Meldung bei gespieltem Wunsch"]
     end
 
@@ -51,19 +50,26 @@ flowchart LR
         direction TB
         AUTH["Authentication, E-Mail und Passwort<br/>uid = userId"]
         RAT[("ratings")]
+        SRQ[("songRequests")]
+        SUG[("songSuggestions")]
     end
 
     FRR["FirestoreRatingRepository"]
+    FSR["FirestoreSongRequestRepository<br/>Songwünsche, Vorschläge"]
 
     VM --> RR
-    VM --> SRR
+    VM --> FSR
     VM --> NR
     VM --> FRR
-    SRR -- "Katalog, Jetzt läuft" --> RR
-    NR -- "gespielte Wünsche" --> SRR
+    FSR -- "Katalog" --> RR
+    NR -- "gespielte Wünsche" --> FSR
     FRR -- "angemeldete Person" --> AUTH
     FRR --> RAT
+    FSR -- "angemeldete Person" --> AUTH
+    FSR --> SRQ
+    FSR --> SUG
     RAT -. "trackId / showId / hostId" .-> ST
+    SRQ -. "trackId" .-> ST
 ```
 
 **Simulierter Sender** (`data/radio`)
@@ -86,6 +92,7 @@ flowchart LR
   | Feld | Inhalt |
   |---|---|
   | `userId` | `uid` des angemeldeten Kontos |
+  | `email` | E-Mail des angemeldeten Kontos, angezeigt als Name, bei älteren Bewertungen fehlend |
   | `targetType` | `song`, `show` oder `moderation` |
   | `targetId` | `trackId`, `showId` oder `hostId` aus dem Sender |
   | `stars` | 1 bis 5 |
@@ -96,11 +103,22 @@ flowchart LR
 - Durchschnitt, Anzahl je Sternzahl und Kommentare rechnet die App selbst aus den Dokumenten eines Ziels. Änderungen kommen live.
 - `firestore.rules`: Lesen dürfen alle Angemeldeten. Schreiben und Löschen darf jede Person nur ihr eigenes Dokument.
   Die Regeln prüfen ID, Felder und Wertebereiche. Alles andere ist gesperrt.
+- `songRequests/{userId}_{trackId}`, Aufbau in `SongRequestDocument`. Ein Dokument ist ein offener Wunsch:
+
+  | Feld | Inhalt |
+  |---|---|
+  | `userId` | `uid` des angemeldeten Kontos |
+  | `trackId` | `trackId` aus dem Katalog des Senders |
+  | `createdAt` | Zeitstempel des Servers |
+
+  Die feste ID erlaubt je Person höchstens einen offenen Wunsch pro Titel. Die Regeln erlauben nur Anlegen und Löschen, kein Ändern.
+  Gespielte Wünsche löscht die App der wünschenden Person (`markPlayed`).
+- `songSuggestions/{automatische ID}` mit `userId`, `text` (1 bis 500 Zeichen) und `createdAt`. Nur Anlegen, kein Ändern oder Löschen.
 
 **Betriebsarten** (ADR 003)
-- Anmeldung und Bewertungen kommen standardmäßig aus Firebase, mit `radio.stubs=true` aus den Stubs.
+- Anmeldung, Bewertungen, Songwünsche und Vorschläge kommen standardmäßig aus Firebase, mit `radio.stubs=true` aus den Stubs.
   Der Stub kennt `demo@radio.app` (Hörer:in) und `elise@radio-app.test` (Moderation), beide mit Passwort `demo123`.
-- Songwünsche, Vorschläge und der Schalter für Benachrichtigungen liegen in beiden Betriebsarten in Stubs im Speicher.
+- Der Schalter für Benachrichtigungen liegt in beiden Betriebsarten in einem Stub im Speicher.
 
 **Songwünsche und Benachrichtigung**
 - Die Repositories für Songwünsche speichern nur. Den Ablauf übernimmt `SongRequestWatcher`, egal wo die Wünsche liegen:
