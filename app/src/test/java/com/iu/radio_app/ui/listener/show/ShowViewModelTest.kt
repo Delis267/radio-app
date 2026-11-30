@@ -22,7 +22,7 @@ class ShowViewModelTest {
 
     // Gestoppter Sender: Beim Programmstart läuft Elises Sendung, und dabei bleibt es
     private val station = stoppedStation()
-    private val ratings = StubRatingRepository()
+    private val ratings = StubRatingRepository(samples = emptyList())
     private val target = RatingTarget.Show(station.currentShow.value.id)
 
     private lateinit var viewModel: ShowViewModel

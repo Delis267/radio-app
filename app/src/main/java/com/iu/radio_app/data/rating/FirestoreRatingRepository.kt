@@ -56,8 +56,9 @@ class FirestoreRatingRepository
             comment: String?,
         ): Result<Unit> =
             runCatching {
-                val userId = checkNotNull(auth.currentUser.first()?.id) { "Bewerten nur mit Anmeldung" }
-                val fields = RatingDocument.fields(userId, target, stars, comment) +
+                val user = checkNotNull(auth.currentUser.first()) { "Bewerten nur mit Anmeldung" }
+                val userId = user.id
+                val fields = RatingDocument.fields(userId, user.email, target, stars, comment) +
                     (RatingDocument.CREATED_AT to FieldValue.serverTimestamp())
                 ratings.document(RatingDocument.id(userId, target)).set(fields).await()
                 Log.i(TAG, "Bewertung gespeichert: $target, $stars Sterne")

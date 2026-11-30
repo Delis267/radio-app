@@ -58,7 +58,7 @@ classDiagram
     }
     class Rating {
         target: RatingTarget
-        authorName: String
+        email: String?
         stars: Int
         comment: String?
         createdAt: Instant

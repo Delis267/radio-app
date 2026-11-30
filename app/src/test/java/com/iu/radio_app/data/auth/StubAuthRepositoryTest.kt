@@ -30,4 +30,21 @@ class StubAuthRepositoryTest : AuthRepositoryContract() {
 
             assertThat(user.hostId).isEqualTo(SimulatedStation.ELISE.id)
         }
+
+    @Test
+    fun `Kurzname fuer Hoerer meldet ohne echtes Passwort das Demo-Konto an`() =
+        runTest {
+            val user = createRepository().signIn(StubAuthRepository.LISTENER_SHORTCUT, "x").getOrThrow()
+
+            assertThat(user.email).isEqualTo(StubAuthRepository.DEMO_EMAIL)
+            assertThat(user.hostId).isNull()
+        }
+
+    @Test
+    fun `Kurzname fuer Moderation meldet Elise an, Gross- und Kleinschreibung egal`() =
+        runTest {
+            val user = createRepository().signIn(StubAuthRepository.HOST_SHORTCUT.uppercase(), "x").getOrThrow()
+
+            assertThat(user.hostId).isEqualTo(SimulatedStation.ELISE.id)
+        }
 }

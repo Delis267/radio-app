@@ -19,7 +19,8 @@ sealed interface RatingTarget {
 
 data class Rating(
     val target: RatingTarget,
-    val authorName: String,
+    /** E-Mail der bewertenden Person, angezeigt als ihr Name. `null` bei Bewertungen, die vor diesem Feld gespeichert wurden. */
+    val email: String?,
     val stars: Int,
     val comment: String?,
     val createdAt: Instant,

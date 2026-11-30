@@ -154,6 +154,74 @@ class HostProfileViewModelTest {
         assertThat(state.host?.id).isEqualTo(OTHER_SHOW.host.id)
     }
 
+    @Test
+    fun `schon bewertete Moderation zeigt beim Oeffnen sofort die Dankeskarte`() =
+        runTest {
+            ratings.rate(target, 4, "Super")
+
+            val reopened = HostProfileViewModel(program, ratings)
+
+            assertThat(reopened.uiState.value.submitted).isTrue()
+        }
+
+    @Test
+    fun `Meinung aendern fuellt das Formular mit der gespeicherten Bewertung`() =
+        runTest {
+            viewModel.onRate(4)
+            viewModel.onOpinionChange("Super Stimme")
+            viewModel.submit()
+
+            viewModel.onChangeOpinion()
+
+            assertThat(state.submitted).isFalse()
+            assertThat(state.rating).isEqualTo(4)
+            assertThat(state.opinion).isEqualTo("Super Stimme")
+        }
+
+    @Test
+    fun `erneutes Absenden ersetzt die Bewertung statt eine neue anzulegen`() =
+        runTest {
+            viewModel.onRate(4)
+            viewModel.onOpinionChange("Super Stimme")
+            viewModel.submit()
+
+            viewModel.onChangeOpinion()
+            viewModel.onRate(2)
+            viewModel.onOpinionChange("Doch zu schnell")
+            viewModel.submit()
+
+            assertThat(ratings.summary(target).first().count).isEqualTo(1)
+            assertThat(ratings.myRating(target).first()?.stars).isEqualTo(2)
+            assertThat(ratings.myRating(target).first()?.comment).isEqualTo("Doch zu schnell")
+            assertThat(state.submitted).isTrue()
+        }
+
+    @Test
+    fun `Meinung aendern ohne gespeicherte Bewertung tut nichts`() {
+        viewModel.onRate(3)
+
+        viewModel.onChangeOpinion()
+
+        assertThat(state.rating).isEqualTo(3)
+        assertThat(state.submitted).isFalse()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `kehrt die bewertete Moderation zurueck, steht wieder die Dankeskarte da`() =
+        runTest {
+            viewModel.onRate(4)
+            viewModel.submit()
+            advanceTimeBy(HostProfileViewModel.CARD_HOLD + 1.seconds)
+
+            program.currentShow.value = OTHER_SHOW
+            assertThat(state.submitted).isFalse()
+
+            program.currentShow.value = SHOW
+            assertThat(state.host?.id).isEqualTo(HOST.id)
+            assertThat(state.submitted).isTrue()
+        }
+
     // advanceTimeBy gilt in kotlinx-coroutines-test noch als experimentell
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
@@ -204,7 +272,7 @@ class HostProfileViewModelTest {
 
     /** Speichert wie der Stub, lässt sich aber anhalten ([pending]) oder scheitern ([fail]). */
     private class FakeRatingRepository(
-        private val stub: StubRatingRepository = StubRatingRepository(),
+        private val stub: StubRatingRepository = StubRatingRepository(samples = emptyList()),
     ) : RatingRepository by stub {
         var pending: CompletableDeferred<Unit>? = null
         var fail = false
