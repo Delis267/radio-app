@@ -108,7 +108,7 @@ private fun MainNavigation(
                         entry<Destination.HostProfile> { HostProfileRoute(snackbarHostState) }
                         entry<Destination.SongRequest> { SongRequestRoute(snackbarHostState) }
                         entry<Destination.ModeratorLive> { ModeratorLiveRoute() }
-                        entry<Destination.ModeratorRequests> { ModeratorRequestsRoute() }
+                        entry<Destination.ModeratorRequests> { ModeratorRequestsRoute(snackbarHostState) }
                         entry<Destination.ModeratorShows> { ModeratorShowsRoute() }
                         entry<Destination.ModeratorProfile> { ModeratorProfileRoute() }
                     },

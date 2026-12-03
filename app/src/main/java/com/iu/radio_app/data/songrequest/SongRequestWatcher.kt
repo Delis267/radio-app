@@ -25,7 +25,7 @@ import javax.inject.Singleton
  *
  * - Kommt ein gewünschter Titel als Nächstes, meldet er das einen Titel vorher über [upcoming], damit man das Radio einschalten kann.
  *   Ist die App nicht offen und die Benachrichtigung eingeschaltet, zusätzlich über [UpNextNotifier].
- * - Läuft der Titel, markiert er den Wunsch als gespielt.
+ * - Läuft der Titel, markiert er den Wunsch als gespielt (vorerst nur Log, siehe [SongRequestRepository.markPlayed]).
  *
  * Läuft nur, solange der Prozess der App lebt. Ist die App beendet, kommt keine Benachrichtigung.
  */

@@ -41,6 +41,8 @@
 
     <!-- Komponenten -->
     <string name="live_tag_default">Live</string>
+    <!-- Platznummer in einer Rangliste, z. B. „1.“ -->
+    <string name="track_rank">%1$d.</string>
     <plurals name="rating_star">
         <item quantity="one">Mit %1$d Stern bewerten</item>
         <item quantity="other">Mit %1$d Sternen bewerten</item>
@@ -57,6 +59,7 @@
     <string name="host_thanks_title">Danke für deine Stimme!</string>
     <string name="host_thanks_text">Deine Bewertung wurde gespeichert. Dein Feedback hilft unseren Moderator:innen dabei das Programm zu verbessern.</string>
     <string name="host_rating_failed">Bewertung konnte nicht gespeichert werden</string>
+    <string name="host_change_opinion">Meinung ändern</string>
     <string name="snackbar_retry">Erneut versuchen</string>
 
     <!-- Songwunsch -->
@@ -103,6 +106,49 @@
     <string name="show_playlist_title">Zuletzt gespielte Songs</string>
     <string name="show_no_tracks">Noch keine Titel gespielt</string>
     <string name="show_no_show">Aktuell keine Sendung</string>
+
+    <!-- Moderation (Sicht der Moderator:in) -->
+    <string name="moderator_profile_title">Deine Moderation</string>
+    <plurals name="moderator_profile_votes">
+        <item quantity="one">%1$d Stimme</item>
+        <item quantity="other">%1$d Stimmen</item>
+    </plurals>
+    <plurals name="moderator_profile_stars">
+        <item quantity="one">%1$d Stern</item>
+        <item quantity="other">%1$d Sterne</item>
+    </plurals>
+    <string name="moderator_profile_percent">%1$d%%</string>
+    <string name="moderator_profile_comments">Kommentare</string>
+    <string name="moderator_profile_sort_date">Datum</string>
+    <string name="moderator_profile_sort_newest">Neueste zuerst</string>
+    <string name="moderator_profile_sort_oldest">Älteste zuerst</string>
+    <string name="moderator_profile_comment_time">%1$s · %2$s Uhr</string>
+    <string name="moderator_profile_comment_stars">%1$d von 5 Sternen</string>
+    <string name="moderator_profile_no_ratings">Noch keine Bewertungen für deine Moderation</string>
+    <string name="moderator_profile_no_comments">Noch keine Kommentare</string>
+    <string name="moderator_profile_summary_title">KI-Zusammenfassung</string>
+    <string name="moderator_profile_summary_running">Kommentare werden zusammengefasst …</string>
+    <string name="moderator_profile_summary_next_open">Neue Kommentare fließen beim nächsten Öffnen ein.</string>
+    <string name="moderator_profile_summary_failed">Die Zusammenfassung konnte nicht erstellt werden. Versuch es noch einmal.</string>
+    <string name="moderator_profile_comment_unknown_author">Hörer:in</string>
+
+    <!-- Songwünsche (Sicht der Moderator:in) -->
+    <string name="moderator_requests_title">Songwünsche</string>
+    <string name="moderator_requests_all">Alle Songwünsche</string>
+    <string name="moderator_requests_sort_frequency">Häufigkeit</string>
+    <string name="moderator_requests_sort_date">Datum</string>
+    <string name="moderator_requests_show_more">Mehr anzeigen</string>
+    <string name="moderator_requests_empty">Aktuell keine Songwünsche vorhanden</string>
+    <string name="moderator_requests_suggestions">Neue Songvorschläge</string>
+    <string name="moderator_requests_no_suggestions">Aktuell keine Songvorschläge vorhanden</string>
+    <string name="moderator_requests_suggestion_removed">Vorschlag gelöscht</string>
+    <string name="moderator_requests_delete">Löschen</string>
+    <string name="snackbar_undo">Rückgängig</string>
+    <!-- Steht unter der Anzahl, die Zahl selbst ist ein eigener Text -->
+    <plurals name="moderator_requests_count">
+        <item quantity="one">Wunsch</item>
+        <item quantity="other">Wünsche</item>
+    </plurals>
 
 
 </resources>

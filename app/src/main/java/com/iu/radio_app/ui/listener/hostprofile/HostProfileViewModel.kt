@@ -6,17 +6,24 @@ import com.iu.radio_app.R
 import com.iu.radio_app.data.radio.RadioRepository
 import com.iu.radio_app.data.rating.RatingRepository
 import com.iu.radio_app.model.Host
+import com.iu.radio_app.model.Rating
 import com.iu.radio_app.model.RatingTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HostProfileViewModel
     @Inject
@@ -36,12 +43,25 @@ class HostProfileViewModel
         // Dankeskarte bleibt nach dem Absenden mindestens CARD_HOLD stehen
         private var holdingCard = false
 
+        // Gespeicherte Bewertung der angezeigten Moderation, Grundlage für Dankeskarte und „Meinung ändern“
+        private var savedRating: Rating? = null
+
+        // Nutzer ändert seine Bewertung: die gespeicherte Bewertung darf das Formular nicht durch die Dankeskarte ersetzen
+        private var editing = false
+
         init {
             viewModelScope.launch {
                 radioRepository.currentShow.collect { show ->
                     latestHost = show?.host
                     showLatestHost()
                 }
+            }
+            viewModelScope.launch {
+                state
+                    .map { it.host?.id }
+                    .distinctUntilChanged()
+                    .flatMapLatest { hostId -> hostId?.let { ratingRepository.myRating(RatingTarget.Moderation(it)) } ?: flowOf(null) }
+                    .collect(::onSavedRating)
             }
         }
 
@@ -59,9 +79,11 @@ class HostProfileViewModel
             showLatestHost()
         }
 
-        /** Schickt Sterne und Kommentar einmalig ab. Ohne Sterne oder während des Sendens passiert nichts. */
+        /**
+         * Schickt Sterne und Kommentar ab. Ohne Sterne oder während des Sendens passiert nichts.
+         * Pro Moderation gibt es höchstens eine Bewertung, erneutes Absenden ersetzt sie (RatingRepository.rate).
+         */
         fun submit() {
-            // TODO: keine Prüfung auf frühere Bewertung (myRating), kommt mit echtem Datenspeicher
             val current = state.value
             if (current.sending) return
             val host = current.host ?: return
@@ -74,6 +96,7 @@ class HostProfileViewModel
                     .onSuccess {
                         // Das Textfeld verschwindet mit der Karte und meldet seinen Fokusverlust nicht mehr zuverlässig
                         opinionFocused = false
+                        editing = false
                         holdingCard = true
                         state.update { it.copy(sending = false, submitted = true) }
                         delay(CARD_HOLD)
@@ -83,11 +106,27 @@ class HostProfileViewModel
             }
         }
 
+        /** Öffnet das Formular wieder, vorausgefüllt mit der gespeicherten Bewertung. */
+        fun onChangeOpinion() {
+            val saved = savedRating ?: return
+            if (state.value.sending) return
+            editing = true
+            state.update { it.copy(submitted = false, rating = saved.stars, opinion = saved.comment.orEmpty()) }
+        }
+
         fun onMessageShown() = state.update { it.copy(message = null) }
+
+        /** Wer die angezeigte Moderation schon bewertet hat, sieht dauerhaft die Dankeskarte statt des Formulars. */
+        private fun onSavedRating(rating: Rating?) {
+            savedRating = rating
+            if (rating == null || editing) return
+            state.update { if (it.host != null && rating.target == RatingTarget.Moderation(it.host.id)) it.copy(submitted = true) else it }
+        }
 
         /**
          * Zeigt [latestHost], solange der Nutzer nicht gerade den angezeigten bewertet.
          * Ein anderer Moderator (andere ID) bekommt ein leeres Formular, damit Eingaben nie beim falschen landen.
+         * Hat der Nutzer ihn schon bewertet, ersetzt [onSavedRating] das Formular gleich durch die Dankeskarte.
          */
         private fun showLatestHost() =
             state.update {
@@ -95,7 +134,10 @@ class HostProfileViewModel
                 when {
                     it.host?.id == latestHost?.id -> it.copy(host = latestHost)
                     busy -> it
-                    else -> HostProfileUiState(host = latestHost)
+                    else -> {
+                        editing = false
+                        HostProfileUiState(host = latestHost)
+                    }
                 }
             }
 

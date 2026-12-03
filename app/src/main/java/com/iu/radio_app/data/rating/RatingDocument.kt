@@ -26,8 +26,8 @@ internal object RatingDocument {
     const val COMMENT = "comment"
     const val CREATED_AT = "createdAt"
 
-    /** Angezeigt statt eines Namens, Bewertungen sind anonym. */
-    const val AUTHOR_NAME = "Hörer:in"
+    /** E-Mail der bewertenden Person, die Regeln prüfen sie gegen das Anmeldekonto. */
+    const val EMAIL = "email"
 
     private const val SONG = "song"
     private const val SHOW = "show"
@@ -55,12 +55,14 @@ internal object RatingDocument {
     /** Felder zum Schreiben, ohne [CREATED_AT]: den setzt das Repository als Zeitstempel des Servers. */
     fun fields(
         userId: String,
+        email: String,
         target: RatingTarget,
         stars: Int,
         comment: String?,
     ): Map<String, Any?> =
         mapOf(
             USER_ID to userId,
+            EMAIL to email,
             TARGET_TYPE to typeOf(target),
             TARGET_ID to idOf(target),
             STARS to stars,
@@ -84,7 +86,8 @@ internal object RatingDocument {
         val stars = (fields[STARS] as? Number)?.toInt()?.takeIf { it in 1..5 } ?: return null
         return Rating(
             target = target,
-            authorName = AUTHOR_NAME,
+            // Ältere Dokumente haben noch keine E-Mail, sie zählen trotzdem mit
+            email = fields[EMAIL] as? String,
             stars = stars,
             comment = fields[COMMENT] as? String,
             createdAt = createdAt ?: return null,

@@ -4,6 +4,7 @@ import android.util.Log
 import com.iu.radio_app.data.radio.RadioRepository
 import com.iu.radio_app.model.RequestedTrack
 import com.iu.radio_app.model.SongRequest
+import com.iu.radio_app.model.SongSuggestion
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -13,7 +14,7 @@ import javax.inject.Singleton
 import kotlin.time.Clock
 
 /**
- * Datenquelle ohne Netzwerk für die Betriebsart Stubs (ADR 003), Wünsche liegen nur im Speicher.
+ * Datenquelle ohne Netzwerk für die Betriebsart Stubs (ADR 003), Wünsche und Vorschläge liegen nur im Speicher.
  * Kennt nur die eigenen Wünsche, [requestedTracks] zählt daher nur diese.
  * Speichert nur: Wann ein Wunsch gespielt ist, erkennt [SongRequestWatcher]. Vom Sender braucht es nur den Katalog.
  * [clock] stempelt neue Wünsche, in Tests die Uhr des Senders.
@@ -27,8 +28,9 @@ class StubSongRequestRepository(
     constructor(radio: RadioRepository) : this(radio, Clock.System)
 
     private val requests = MutableStateFlow<List<SongRequest>>(emptyList())
-    private val suggestions = mutableListOf<String>()
+    private val storedSuggestions = MutableStateFlow<List<SongSuggestion>>(emptyList())
     private var nextId = 1
+    private var nextSuggestionId = 1
 
     override suspend fun request(trackId: String): Result<SongRequest> {
         val track = radio.catalog.find { it.id == trackId }
@@ -46,21 +48,24 @@ class StubSongRequestRepository(
         return Result.success(request)
     }
 
+    // TODO: Vorerst aus, wie im FirestoreSongRequestRepository. Zum Aktivieren den Log ersetzen durch:
+    //  requests.update { all -> all.map { if (it.id == requestId) it.markedPlayed() else it } }
     override suspend fun markPlayed(requestId: String) {
-        requests.update { all -> all.map { if (it.id == requestId) it.markedPlayed() else it } }
-        Log.i(TAG, "Wunsch $requestId gespielt, nicht mehr offen")
+        Log.i(TAG, "Wunsch $requestId gespielt, würde ihn jetzt als gespielt markieren (vorerst aus)")
     }
 
     override suspend fun suggest(artistAndTitle: String): Result<Unit> {
         val text = artistAndTitle.trim()
-        if (text.isEmpty()) {
-            Log.w(TAG, "Vorschlag abgelehnt: leerer Text")
-            return Result.failure(IllegalArgumentException("Suggestion must not be blank"))
+        if (text.isEmpty() || text.length > SongRequestRepository.MAX_SUGGESTION_LENGTH) {
+            Log.w(TAG, "Vorschlag abgelehnt: leer oder länger als ${SongRequestRepository.MAX_SUGGESTION_LENGTH} Zeichen")
+            return Result.failure(IllegalArgumentException("Suggestion must have 1 to ${SongRequestRepository.MAX_SUGGESTION_LENGTH} characters"))
         }
-        suggestions += text
-        Log.i(TAG, "Vorschlag eingereicht: \"$text\" (insgesamt ${suggestions.size})")
+        storedSuggestions.update { it + SongSuggestion("suggestion-${nextSuggestionId++}", text, clock.now()) }
+        Log.i(TAG, "Vorschlag eingereicht: \"$text\" (insgesamt ${storedSuggestions.value.size})")
         return Result.success(Unit)
     }
+
+    override val allSuggestions: Flow<List<SongSuggestion>> = storedSuggestions.map { it.asReversed() }
 
     override val openRequests: Flow<List<SongRequest>> =
         requests.map { all ->

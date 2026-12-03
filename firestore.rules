@@ -1,8 +1,7 @@
 rules_version = '2';
 
 // Sicherheitsregeln für Firestore (ADR 003). Deployen mit: firebase deploy --only firestore:rules
-// Firestore enthält nur Daten der App, Senderdaten stehen im Code (ADR 011).
-// Regeln für songRequests und suggestions kommen mit deren Firestore-Repository dazu.
+// Firestore enthält nur Daten der App (ratings, songRequests, songSuggestions), Senderdaten stehen im Code (ADR 011).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -17,8 +16,10 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.userId == request.auth.uid;
 
       function validRating(id, rating) {
-        return rating.keys().hasOnly(['userId', 'targetType', 'targetId', 'stars', 'comment', 'createdAt'])
+        return rating.keys().hasOnly(['userId', 'email', 'targetType', 'targetId', 'stars', 'comment', 'createdAt'])
           && rating.userId == request.auth.uid
+          // Angezeigt als Name der bewertenden Person, darf deshalb nur die eigene E-Mail sein
+          && rating.email == request.auth.token.email
           // Feste ID je Person und Ziel: Niemand kann ein zweites Dokument für dasselbe Ziel anlegen
           && id == rating.userId + '_' + rating.targetType + '_' + rating.targetId
           && rating.targetType in ['song', 'show', 'moderation']
@@ -28,6 +29,35 @@ service cloud.firestore {
           && (rating.comment == null || (rating.comment is string && rating.comment.size() <= 800))
           && rating.createdAt == request.time;
       }
+    }
+
+    // Offene Songwünsche, Aufbau siehe SongRequestDocument.kt (ADR 011). Lesen alle Angemeldeten, auch die Moderation.
+    // Kein update: Ein Wunsch wird nur angelegt und nach dem Spielen von der wünschenden Person gelöscht.
+    match /songRequests/{requestId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && validRequest(requestId, request.resource.data);
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+
+      function validRequest(id, songRequest) {
+        return songRequest.keys().hasOnly(['userId', 'trackId', 'createdAt'])
+          && songRequest.userId == request.auth.uid
+          && songRequest.trackId is string && songRequest.trackId.size() > 0
+          // Feste ID je Person und Titel: höchstens ein offener Wunsch pro Titel
+          && id == songRequest.userId + '_' + songRequest.trackId
+          && songRequest.createdAt == request.time;
+      }
+    }
+
+    // Vorschläge für Titel außerhalb des Katalogs, Aufbau siehe SongSuggestionDocument in SongRequestDocument.kt.
+    match /songSuggestions/{suggestionId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'text', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        // Höchstlänge wie SongRequestRepository.MAX_SUGGESTION_LENGTH, die App allein lässt sich umgehen
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 80
+        && request.resource.data.createdAt == request.time;
     }
 
     // Alles andere ist gesperrt, bis es eine eigene Regel bekommt

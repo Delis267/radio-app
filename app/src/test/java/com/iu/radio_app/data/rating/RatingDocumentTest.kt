@@ -32,16 +32,16 @@ class RatingDocumentTest {
     fun `geschriebene Felder werden wieder zur selben Bewertung`() {
         val targets = listOf(RatingTarget.Song("billie-jean"), RatingTarget.Show("vormittag"), RatingTarget.Moderation("tom"))
         for (target in targets) {
-            val fields = RatingDocument.fields("uid1", target, stars = 4, comment = "Super")
+            val fields = RatingDocument.fields("uid1", "lena@radio-app.test", target, stars = 4, comment = "Super")
 
             assertThat(RatingDocument.toRating(fields, createdAt))
-                .isEqualTo(Rating(target, RatingDocument.AUTHOR_NAME, 4, "Super", createdAt))
+                .isEqualTo(Rating(target, "lena@radio-app.test", 4, "Super", createdAt))
         }
     }
 
     @Test
     fun `Sterne kommen aus Firestore als Long und ohne Kommentar als null`() {
-        val fields = RatingDocument.fields("uid1", RatingTarget.Song("a"), stars = 5, comment = null) + ("stars" to 5L)
+        val fields = RatingDocument.fields("uid1", "lena@radio-app.test", RatingTarget.Song("a"), stars = 5, comment = null) + ("stars" to 5L)
 
         val rating = RatingDocument.toRating(fields, createdAt)
 
@@ -51,7 +51,7 @@ class RatingDocumentTest {
 
     @Test
     fun `unbekannter Typ, fehlende Felder und Sterne ausserhalb 1 bis 5 werden uebersprungen`() {
-        val valid = RatingDocument.fields("uid1", RatingTarget.Song("a"), stars = 3, comment = null)
+        val valid = RatingDocument.fields("uid1", "lena@radio-app.test", RatingTarget.Song("a"), stars = 3, comment = null)
 
         assertThat(RatingDocument.toRating(valid + ("targetType" to "podcast"), createdAt)).isNull()
         assertThat(RatingDocument.toRating(valid - "targetId", createdAt)).isNull()
@@ -61,9 +61,19 @@ class RatingDocumentTest {
     }
 
     @Test
+    fun `aeltere Dokumente ohne E-Mail zaehlen weiter mit`() {
+        val withoutEmail = RatingDocument.fields("uid1", "x", RatingTarget.Moderation("tom"), stars = 4, comment = "Gut") - RatingDocument.EMAIL
+
+        val rating = RatingDocument.toRating(withoutEmail, createdAt)
+
+        assertThat(rating?.stars).isEqualTo(4)
+        assertThat(rating?.email).isNull()
+    }
+
+    @Test
     fun `Zusammenfassung zaehlt je Sternzahl`() {
         val ratings =
-            listOf(4, 4, 2).map { Rating(RatingTarget.Song("a"), RatingDocument.AUTHOR_NAME, it, null, createdAt) }
+            listOf(4, 4, 2).map { Rating(RatingTarget.Song("a"), null, it, null, createdAt) }
 
         val summary = RatingDocument.summaryOf(ratings)
 
