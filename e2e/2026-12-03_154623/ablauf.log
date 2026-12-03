@@ -1,0 +1,70 @@
+Running on emulator-5554
+ > Flow Moderation sieht die Bewertung einer Hörerin
+  > On Flow Complete
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/C:/Users/denni/maestro-cli/maestro/lib/protobuf-java-3.21.9.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+Videoaufnahme gestartet... COMPLETED
+Vorbereitung: App gestartet, niemand angemeldet...
+  Run bewertung-loeschen.js... COMPLETED
+  Run ${output.kommentar = 'E2E-Test ' + Date.now()}... COMPLETED
+  Launch app "com.iu.radio_app"... COMPLETED
+  Assert that "Abmelden|E-Mail" is visible... COMPLETED
+  Run flow when "Abmelden" is visible...
+  Run flow when "Abmelden" is visible... SKIPPED
+Vorbereitung: App gestartet, niemand angemeldet... COMPLETED
+Angenommen, eine Hörerin ist angemeldet...
+  Assert that "E-Mail" is visible... COMPLETED
+  Tap on "E-Mail"... COMPLETED
+  Input text ${EMAIL}... COMPLETED
+  Tap on "Passwort"... COMPLETED
+  Input text ${PASSWORT}... COMPLETED
+  Press Enter key... COMPLETED
+  Tap on "Anmelden", Index: 1... COMPLETED
+  Assert that "Abmelden" is visible... COMPLETED
+Angenommen, eine Hörerin ist angemeldet... COMPLETED
+Und Elise oder Tom ist auf Sendung...
+  Tap on "Moderation"... COMPLETED
+  Assert that "Elise Müller|Tom Berger" is visible... COMPLETED
+Und Elise oder Tom ist auf Sendung... COMPLETED
+Wenn sie die Moderation mit vier Sternen und einem Kommentar bewertet...
+  Scrolling DOWN until "Moderation bewerten" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+  Tap on "Deine Meinung"... COMPLETED
+  Input text ${output.kommentar}... COMPLETED
+  Tap on "Mit 4 Sternen bewerten"... COMPLETED
+  Run ${output.email = MAESTRO_ELISE_EMAIL}... COMPLETED
+  Run flow when "Gefällt dir der Stil von Tom.*" is visible...
+    Run ${output.email = MAESTRO_TOM_EMAIL}... COMPLETED
+  Run flow when "Gefällt dir der Stil von Tom.*" is visible... COMPLETED
+  Scrolling DOWN until "Moderation bewerten" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+  Take screenshot 1-bewertung-ausgefuellt... COMPLETED
+  Tap on "Moderation bewerten"... COMPLETED
+Wenn sie die Moderation mit vier Sternen und einem Kommentar bewertet... COMPLETED
+Dann bedankt sich die App...
+  Assert that "Danke für deine Stimme!" is visible... COMPLETED
+  Take screenshot 2-bewertung-gespeichert... COMPLETED
+  Tap on "Abmelden"... COMPLETED
+Dann bedankt sich die App... COMPLETED
+Wenn sich danach diese Moderation anmeldet...
+  Assert that "E-Mail" is visible... COMPLETED
+  Tap on "E-Mail"... COMPLETED
+  Input text ${EMAIL}... COMPLETED
+  Tap on "Passwort"... COMPLETED
+  Input text ${PASSWORT}... COMPLETED
+  Press Enter key... COMPLETED
+  Tap on "Anmelden", Index: 1... COMPLETED
+  Assert that "Abmelden" is visible... COMPLETED
+Wenn sich danach diese Moderation anmeldet... COMPLETED
+Dann sieht sie den Kommentar der Hörerin...
+  Tap on "Moderation"... COMPLETED
+  Assert that "Deine Moderation" is visible... COMPLETED
+  Scrolling DOWN until "${output.kommentar}" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+  Take screenshot 3-moderation-sieht-kommentar... COMPLETED
+Dann sieht sie den Kommentar der Hörerin... COMPLETED
+Die Moderation meldet sich ab...
+  Tap on "Abmelden"... COMPLETED
+  Assert that "E-Mail" is visible... COMPLETED
+Die Moderation meldet sich ab... COMPLETED
+Videoaufnahme beendet... COMPLETED
+Aufräumen: Testbewertung gelöscht... COMPLETED

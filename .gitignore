@@ -3,6 +3,7 @@
 build/
 !gradle/wrapper/gradle-wrapper.jar
 .kotlin/
+docs/bericht
 
 # ── Lokale Konfiguration ─────────────────────────────
 # enthält den SDK-Pfad des eigenen Rechners
@@ -39,3 +40,7 @@ desktop.in
 # ── Firebase CLI (Regeln deployen) ───────────────────
 firebase-debug.log
 .firebase/
+
+# ── E2E-Test ──────────────────────────────────────────
+# Passwörter der Testkonten, Aufbau siehe e2e/happy-path.sh
+e2e/konten.env
