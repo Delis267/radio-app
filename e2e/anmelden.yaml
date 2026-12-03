@@ -1,0 +1,19 @@
+# Teilablauf: meldet EMAIL mit PASSWORT an und wartet, bis die App offen ist.
+appId: com.iu.radio_app
+---
+- extendedWaitUntil:
+    visible: "E-Mail"
+    timeout: 15000
+- tapOn: "E-Mail"
+- inputText: ${EMAIL}
+- tapOn: "Passwort"
+- inputText: ${PASSWORT}
+# Schließt eine offene Tastatur. hideKeyboard würde ohne Tastatur als Zurück-Taste die App schließen
+- pressKey: Enter
+# Index 0 ist die Überschrift, 1 der Button
+- tapOn:
+    text: "Anmelden"
+    index: 1
+- extendedWaitUntil:
+    visible: "Abmelden"
+    timeout: 15000

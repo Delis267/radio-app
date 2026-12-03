@@ -1,0 +1,99 @@
+# E2E-Happy-Path (ADR 006): Eine Hörerin bewertet die laufende Moderation, danach sieht diese den Kommentar.
+# Start über e2e/happy-path.sh, das setzt die Variablen MAESTRO_* und zeigt von jedem Abschnitt nur das label.
+appId: com.iu.radio_app
+name: Moderation sieht die Bewertung einer Hörerin
+# Auch nach einem Fehler: Testbewertung wieder löschen
+onFlowComplete:
+  - runScript:
+      file: bewertung-loeschen.js
+      label: "Aufräumen: Testbewertung gelöscht"
+---
+- startRecording:
+    path: video
+    label: "Videoaufnahme gestartet"
+
+- runFlow:
+    label: "Vorbereitung: App gestartet, niemand angemeldet"
+    commands:
+      # Reste eines abgebrochenen Laufs löschen, sonst zeigt die App die Dankeskarte statt des Formulars
+      - runScript: bewertung-loeschen.js
+      - evalScript: ${output.kommentar = 'E2E-Test ' + Date.now()}
+      # Kein clearState: Das würde auch das registrierte App-Check-Token des Geräts löschen
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible: "Abmelden|E-Mail"
+          timeout: 20000
+      - runFlow:
+          when:
+            visible: "Abmelden"
+          commands:
+            - tapOn: "Abmelden"
+
+- runFlow:
+    label: "Angenommen, eine Hörerin ist angemeldet"
+    file: anmelden.yaml
+    env:
+      EMAIL: ${MAESTRO_HOERER_EMAIL}
+      PASSWORT: ${MAESTRO_HOERER_PASSWORT}
+- runFlow:
+    label: "Und Elise oder Tom ist auf Sendung"
+    commands:
+      - tapOn: "Moderation"
+      - extendedWaitUntil:
+          visible: "Elise Müller|Tom Berger"
+          timeout: 15000
+
+- runFlow:
+    label: "Wenn sie die Moderation mit vier Sternen und einem Kommentar bewertet"
+    commands:
+      - scrollUntilVisible:
+          element: "Moderation bewerten"
+      # Erst der Text: Solange welcher im Feld steht, wechselt die App die Moderation nicht
+      - tapOn: "Deine Meinung"
+      - inputText: ${output.kommentar}
+      - tapOn: "Mit 4 Sternen bewerten"
+      - evalScript: ${output.email = MAESTRO_ELISE_EMAIL}
+      - runFlow:
+          when:
+            visible: "Gefällt dir der Stil von Tom.*"
+          commands:
+            - evalScript: ${output.email = MAESTRO_TOM_EMAIL}
+      - scrollUntilVisible:
+          element: "Moderation bewerten"
+      - takeScreenshot: 1-bewertung-ausgefuellt
+      - tapOn: "Moderation bewerten"
+- runFlow:
+    label: "Dann bedankt sich die App"
+    commands:
+      - extendedWaitUntil:
+          visible: "Danke für deine Stimme!"
+          timeout: 15000
+      - takeScreenshot: 2-bewertung-gespeichert
+      - tapOn: "Abmelden"
+
+- runFlow:
+    label: "Wenn sich danach diese Moderation anmeldet"
+    file: anmelden.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORT: ${MAESTRO_MODERATION_PASSWORT}
+- runFlow:
+    label: "Dann sieht sie den Kommentar der Hörerin"
+    commands:
+      - tapOn: "Moderation"
+      - extendedWaitUntil:
+          visible: "Deine Moderation"
+          timeout: 15000
+      - scrollUntilVisible:
+          element: ${output.kommentar}
+      - takeScreenshot: 3-moderation-sieht-kommentar
+
+- runFlow:
+    label: "Die Moderation meldet sich ab"
+    commands:
+      - tapOn: "Abmelden"
+      - assertVisible: "E-Mail"
+
+- stopRecording:
+    label: "Videoaufnahme beendet"

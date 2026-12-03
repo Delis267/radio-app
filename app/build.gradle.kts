@@ -1,3 +1,4 @@
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 import java.util.Properties
 
 plugins {
@@ -84,10 +85,15 @@ android {
     // android.util.Log in den Stubs liefert in lokalen Tests nur Standardwerte statt einer Exception
     testOptions {
         unitTests.isReturnDefaultValues = true
-    }
-    // android.util.Log in den Stubs liefert in lokalen Tests nur Standardwerte statt einer Exception
-    testOptions {
-        unitTests.isReturnDefaultValues = true
+        // Robolectric braucht Manifest, Texte und Bilder der App
+        unitTests.isIncludeAndroidResources = true
+        // Ohne das zählt JaCoCo die von Robolectric geladenen Klassen nicht mit
+        unitTests.all {
+            it.extensions.configure<JacocoTaskExtension> {
+                isIncludeNoLocationClasses = true
+                excludes = listOf("jdk.internal.*")
+            }
+        }
     }
 }
 
@@ -123,6 +129,12 @@ dependencies {
     testImplementation(libs.konsist)
     testImplementation(libs.assertk)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Use-Case-Tests durch alle Schichten auf der JVM (ADR 006)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.compiler)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

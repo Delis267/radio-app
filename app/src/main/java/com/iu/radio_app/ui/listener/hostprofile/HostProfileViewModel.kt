@@ -116,11 +116,21 @@ class HostProfileViewModel
 
         fun onMessageShown() = state.update { it.copy(message = null) }
 
-        /** Wer die angezeigte Moderation schon bewertet hat, sieht dauerhaft die Dankeskarte statt des Formulars. */
+        /**
+         * Wer die angezeigte Moderation schon bewertet hat, sieht dauerhaft die Dankeskarte statt des Formulars.
+         * Ohne Bewertung kommt das Formular zurück: Firestore liefert erst den lokalen Cache, dann den Stand des Servers,
+         * und dort kann die Bewertung gelöscht oder abgelehnt sein.
+         */
         private fun onSavedRating(rating: Rating?) {
             savedRating = rating
-            if (rating == null || editing) return
-            state.update { if (it.host != null && rating.target == RatingTarget.Moderation(it.host.id)) it.copy(submitted = true) else it }
+            if (editing) return
+            state.update {
+                when {
+                    rating == null -> it.copy(submitted = false)
+                    it.host != null && rating.target == RatingTarget.Moderation(it.host.id) -> it.copy(submitted = true)
+                    else -> it
+                }
+            }
         }
 
         /**

@@ -1,6 +1,5 @@
 package com.iu.radio_app.data.rating
 
-import com.iu.radio_app.data.auth.StubAuthRepository
 import com.iu.radio_app.data.radio.SimulatedStation
 import com.iu.radio_app.model.Rating
 import com.iu.radio_app.model.RatingSummary
@@ -40,7 +39,8 @@ class StubRatingRepository(
         stars: Int,
         comment: String?,
     ): Result<Unit> {
-        mine.update { it + (target to Rating(target, StubAuthRepository.DEMO_EMAIL, stars, comment, Clock.System.now())) }
+        mine.update { it + (target to Rating(target,
+            "demo@radio.app", stars, comment, Clock.System.now())) }
         return Result.success(Unit)
     }
 
