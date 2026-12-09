@@ -13,10 +13,12 @@ import com.iu.radio_app.data.radio.runningStation
 import com.iu.radio_app.data.radio.stoppedStation
 import com.iu.radio_app.data.rating.RatingRepository
 import com.iu.radio_app.data.rating.StubRatingRepository
+import com.iu.radio_app.model.Rating
 import com.iu.radio_app.model.RatingTarget
 import com.iu.radio_app.model.Show
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
@@ -163,6 +165,22 @@ class HostProfileViewModelTest {
 
             assertThat(reopened.uiState.value.submitted).isTrue()
         }
+
+    // Firestore liefert erst den lokalen Cache und danach den Stand des Servers
+    @Test
+    fun `gibt es die Bewertung auf dem Server nicht mehr, kommt das Formular zurueck`() {
+        val saved = MutableStateFlow<Rating?>(Rating(target, "lena@radio-app.test", 4, "Alt", SHOW.startsAt))
+        val repository =
+            object : RatingRepository by ratings {
+                override fun myRating(target: RatingTarget): Flow<Rating?> = saved
+            }
+        val viewModel = HostProfileViewModel(program, repository)
+        assertThat(viewModel.uiState.value.submitted).isTrue()
+
+        saved.value = null
+
+        assertThat(viewModel.uiState.value.submitted).isFalse()
+    }
 
     @Test
     fun `Meinung aendern fuellt das Formular mit der gespeicherten Bewertung`() =

@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Datenquelle ohne Netzwerk für die Betriebsart Stubs (ADR 003).
- * Kennt ein Konto für Hörer:innen ([DEMO_EMAIL]) und eines für die Moderation ([DEMO_HOST_EMAIL]).
+ * Kennt ein Konto für Hörer:innen ([DEMO_EMAIL]) und die Moderationen Elise ([DEMO_HOST_EMAIL]) und Tom.
  * Statt der E-Mail gehen auch die Kurznamen [LISTENER_SHORTCUT] und [HOST_SHORTCUT] mit beliebigem Passwort.
  */
 @Singleton
@@ -44,13 +44,17 @@ class StubAuthRepository
         }
 
         companion object {
-            const val DEMO_EMAIL = "demo@radio.app"
-            val DEMO_HOST_EMAIL = SimulatedStation.ELISE.email
             const val DEMO_PASSWORD = "demo123"
-            private val DEMO_ACCOUNTS = setOf(DEMO_EMAIL, DEMO_HOST_EMAIL)
+            private val DEMO_ACCOUNTS = setOf(
+                "demo@radio.app", //hoerer
+                SimulatedStation.ELISE.email, //moderator
+                SimulatedStation.TOM.email)
             const val LISTENER_SHORTCUT = "hoerer"
             const val HOST_SHORTCUT = "moderator"
-            private val SHORTCUTS = mapOf(LISTENER_SHORTCUT to DEMO_EMAIL, HOST_SHORTCUT to DEMO_HOST_EMAIL)
+            private val SHORTCUTS = mapOf(
+                LISTENER_SHORTCUT to "demo@radio.app",
+                HOST_SHORTCUT to SimulatedStation.ELISE.email
+            )
             private const val SIMULATED_LATENCY_MS = 500L
         }
     }

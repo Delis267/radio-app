@@ -11,13 +11,13 @@ import org.junit.Test
 class StubAuthRepositoryTest : AuthRepositoryContract() {
     override fun createRepository(): AuthRepository = StubAuthRepository(stoppedStation())
 
-    override val validEmail = StubAuthRepository.DEMO_EMAIL
+    override val validEmail = "demo@radio.app"
     override val validPassword = StubAuthRepository.DEMO_PASSWORD
 
     @Test
     fun `Demo-Konto der Hoerer ist keine Moderation`() =
         runTest {
-            val user = createRepository().signIn(StubAuthRepository.DEMO_EMAIL, StubAuthRepository.DEMO_PASSWORD).getOrThrow()
+            val user = createRepository().signIn("demo@radio.app", StubAuthRepository.DEMO_PASSWORD).getOrThrow()
 
             assertThat(user.hostId).isNull()
         }
@@ -26,7 +26,7 @@ class StubAuthRepositoryTest : AuthRepositoryContract() {
     fun `Demo-Konto der Moderation gehoert zu Elise`() =
         runTest {
             val user =
-                createRepository().signIn(StubAuthRepository.DEMO_HOST_EMAIL, StubAuthRepository.DEMO_PASSWORD).getOrThrow()
+                createRepository().signIn(SimulatedStation.ELISE.email, StubAuthRepository.DEMO_PASSWORD).getOrThrow()
 
             assertThat(user.hostId).isEqualTo(SimulatedStation.ELISE.id)
         }
@@ -36,7 +36,7 @@ class StubAuthRepositoryTest : AuthRepositoryContract() {
         runTest {
             val user = createRepository().signIn(StubAuthRepository.LISTENER_SHORTCUT, "x").getOrThrow()
 
-            assertThat(user.email).isEqualTo(StubAuthRepository.DEMO_EMAIL)
+            assertThat(user.email).isEqualTo("demo@radio.app")
             assertThat(user.hostId).isNull()
         }
 
