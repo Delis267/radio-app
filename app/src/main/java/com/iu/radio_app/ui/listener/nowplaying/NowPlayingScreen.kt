@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -25,6 +24,7 @@ import com.iu.radio_app.R
 import com.iu.radio_app.model.Track
 import com.iu.radio_app.ui.components.CoverImage
 import com.iu.radio_app.ui.components.HeroContainer
+import com.iu.radio_app.ui.components.HeroSupportingText
 import com.iu.radio_app.ui.components.HeroTitle
 import com.iu.radio_app.ui.components.LiveTag
 import com.iu.radio_app.ui.components.MessageSnackbar
@@ -117,7 +117,6 @@ private fun NowPlayingHeader(
                 Text(
                     text = track.artist,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White,
                 )
                 val albumInfo =
                     listOfNotNull(
@@ -126,11 +125,7 @@ private fun NowPlayingHeader(
                     ).joinToString(" | ")
                 if (albumInfo.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = albumInfo,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.8f),
-                    )
+                    HeroSupportingText(albumInfo)
                 }
             }
             CoverImage(track.coverUrl, modifier = Modifier.size(130.dp), iconSize = 48.dp)

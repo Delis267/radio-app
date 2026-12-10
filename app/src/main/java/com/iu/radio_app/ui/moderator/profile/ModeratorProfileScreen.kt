@@ -1,6 +1,5 @@
 package com.iu.radio_app.ui.moderator.profile
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,15 +30,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,7 +47,9 @@ import com.iu.radio_app.model.Rating
 import com.iu.radio_app.model.RatingSummary
 import com.iu.radio_app.model.RatingTarget
 import com.iu.radio_app.ui.components.HeroContainer
+import com.iu.radio_app.ui.components.HeroSupportingText
 import com.iu.radio_app.ui.components.HeroTitle
+import com.iu.radio_app.ui.components.SortChip
 import com.iu.radio_app.ui.theme.RadioappTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -71,7 +66,7 @@ fun ModeratorProfileRoute(
     LaunchedEffect(viewModel) { viewModel.onOpened() }
     ModeratorProfileScreen(
         state = state,
-        onToggleOrder = viewModel::onToggleOrder,
+        onToggleSort = viewModel::onToggleSort,
         onSummarize = viewModel::onSummarize,
         modifier = modifier,
     )
@@ -81,7 +76,7 @@ fun ModeratorProfileRoute(
 @Composable
 fun ModeratorProfileScreen(
     state: ModeratorProfileUiState,
-    onToggleOrder: () -> Unit,
+    onToggleSort: () -> Unit,
     onSummarize: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -91,7 +86,7 @@ fun ModeratorProfileScreen(
             !state.hasRatings -> NoRatings()
             else -> {
                 RatingHeader(state)
-                CommentsHeader(order = state.order, onToggleOrder = onToggleOrder)
+                CommentsHeader(sort = state.sort, onToggleSort = onToggleSort)
                 CommentList(state, onSummarize, Modifier.weight(1f))
             }
         }
@@ -125,14 +120,10 @@ private fun RatingHeader(state: ModeratorProfileUiState) {
             Spacer(Modifier.width(8.dp))
             Text(
                 formatAverage(summary),
-                color = Color.White,
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f),
             )
-            Text(
-                pluralStringResource(R.plurals.moderator_profile_votes, summary.count, summary.count),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            HeroSupportingText(pluralStringResource(R.plurals.moderator_profile_votes, summary.count, summary.count))
         }
         Spacer(Modifier.height(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -186,41 +177,22 @@ private fun ShareBar(
 
 @Composable
 private fun CommentsHeader(
-    order: CommentOrder,
-    onToggleOrder: () -> Unit,
+    sort: CommentSort,
+    onToggleSort: () -> Unit,
 ) {
-    val orderLabel =
-        stringResource(
-            if (order == CommentOrder.NEWEST_FIRST) R.string.moderator_profile_sort_newest else R.string.moderator_profile_sort_oldest,
-        )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
     ) {
         Text(stringResource(R.string.moderator_profile_comments), style = MaterialTheme.typography.titleLarge)
-        OutlinedButton(
-            onClick = onToggleOrder,
-            modifier = Modifier.height(38.dp).semantics { stateDescription = orderLabel },
-            shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            colors =
-                ButtonDefaults.outlinedButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+        SortChip(
+            label =
+                stringResource(
+                    if (sort == CommentSort.DATE) R.string.moderator_profile_sort_date else R.string.moderator_profile_sort_rating,
                 ),
-            contentPadding = PaddingValues(horizontal = 12.dp),
-        ) {
-            Text(stringResource(R.string.moderator_profile_sort_date))
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                painterResource(R.drawable.ic_sort),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                // Pfeil nach oben für „älteste zuerst“
-                modifier = Modifier.size(18.dp).scale(scaleX = 1f, scaleY = if (order == CommentOrder.NEWEST_FIRST) 1f else -1f),
-            )
-        }
+            onClick = onToggleSort,
+        )
     }
 }
 
@@ -387,7 +359,7 @@ private fun ModeratorProfilePreview() {
                             previewComments.maxOf { it.createdAt },
                         ),
                 ),
-            onToggleOrder = {},
+            onToggleSort = {},
             onSummarize = {},
         )
     }
@@ -396,5 +368,5 @@ private fun ModeratorProfilePreview() {
 @Preview(showBackground = true, heightDp = 400)
 @Composable
 private fun ModeratorProfileNoRatingsPreview() {
-    RadioappTheme { ModeratorProfileScreen(state = ModeratorProfileUiState(loaded = true), onToggleOrder = {}, onSummarize = {}) }
+    RadioappTheme { ModeratorProfileScreen(state = ModeratorProfileUiState(loaded = true), onToggleSort = {}, onSummarize = {}) }
 }

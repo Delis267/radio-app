@@ -5,10 +5,10 @@ import com.iu.radio_app.model.Rating
 import com.iu.radio_app.model.RatingSummary
 import kotlin.math.roundToInt
 
-/** Reihenfolge der Kommentare, der Datum-Button schaltet zwischen beiden um. */
-enum class CommentOrder {
-    NEWEST_FIRST,
-    OLDEST_FIRST,
+/** Sortierung der Kommentare, immer absteigend. Der Sortier-Button schaltet zwischen beiden um. */
+enum class CommentSort {
+    DATE,
+    RATING,
 }
 
 data class ModeratorProfileUiState(
@@ -17,7 +17,7 @@ data class ModeratorProfileUiState(
     val summary: RatingSummary = RatingSummary(emptyMap()),
     /** Bewertungen mit Kommentar, unsortiert. Angezeigt wird [sortedComments]. */
     val comments: List<Rating> = emptyList(),
-    val order: CommentOrder = CommentOrder.NEWEST_FIRST,
+    val sort: CommentSort = CommentSort.DATE,
     /** Letzte KI-Zusammenfassung der Kommentare, `null` solange keine erstellt wurde. */
     val aiSummary: ModerationSummary? = null,
     /** Zusammenfassung wird gerade erstellt, die Karte zeigt so lange einen Ladekreis. */
@@ -41,9 +41,10 @@ data class ModeratorProfileUiState(
 
     val sortedComments: List<Rating>
         get() =
-            when (order) {
-                CommentOrder.NEWEST_FIRST -> comments.sortedByDescending { it.createdAt }
-                CommentOrder.OLDEST_FIRST -> comments.sortedBy { it.createdAt }
+            when (sort) {
+                CommentSort.DATE -> comments.sortedByDescending { it.createdAt }
+                // Bei gleicher Sternzahl die neueren zuerst, damit die Reihenfolge nicht springt
+                CommentSort.RATING -> comments.sortedWith(compareByDescending<Rating> { it.stars }.thenByDescending { it.createdAt })
             }
 
     /** Anteil der Bewertungen mit [stars] Sternen in ganzen Prozent, 0 ohne Bewertungen. */

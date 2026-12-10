@@ -64,17 +64,20 @@ class ModeratorProfileViewModelTest {
         }
 
     @Test
-    fun `Datum-Button schaltet zwischen neueste und aelteste zuerst um`() =
+    fun `Sortier-Button schaltet zwischen Datum und Rating um, beides absteigend`() =
         runTest {
-            ratings.comments.value = listOf(NEW, OLD)
+            // Gleich viele Sterne wie NEW, aber älter als OLD
+            val bestOld = NEW.copy(createdAt = Instant.parse("2026-10-28T09:00:00Z"))
+            ratings.comments.value = listOf(OLD, bestOld, NEW)
             val viewModel = signedInViewModel()
+            assertThat(viewModel.uiState.value.sortedComments).containsExactly(NEW, OLD, bestOld)
 
-            viewModel.onToggleOrder()
-            assertThat(viewModel.uiState.value.order).isEqualTo(CommentOrder.OLDEST_FIRST)
-            assertThat(viewModel.uiState.value.sortedComments).containsExactly(OLD, NEW)
+            viewModel.onToggleSort()
+            assertThat(viewModel.uiState.value.sort).isEqualTo(CommentSort.RATING)
+            assertThat(viewModel.uiState.value.sortedComments).containsExactly(NEW, bestOld, OLD)
 
-            viewModel.onToggleOrder()
-            assertThat(viewModel.uiState.value.sortedComments).containsExactly(NEW, OLD)
+            viewModel.onToggleSort()
+            assertThat(viewModel.uiState.value.sortedComments).containsExactly(NEW, OLD, bestOld)
         }
 
     @Test

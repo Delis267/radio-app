@@ -62,11 +62,10 @@ class ModeratorProfileViewModel
             }
         }
 
-        /** Schaltet zwischen neueste und älteste zuerst um. */
-        fun onToggleOrder() =
+        /** Schaltet zwischen Datum und Rating um. */
+        fun onToggleSort() =
             state.update {
-                val next = if (it.order == CommentOrder.NEWEST_FIRST) CommentOrder.OLDEST_FIRST else CommentOrder.NEWEST_FIRST
-                it.copy(order = next)
+                it.copy(sort = if (it.sort == CommentSort.DATE) CommentSort.RATING else CommentSort.DATE)
             }
 
         /**

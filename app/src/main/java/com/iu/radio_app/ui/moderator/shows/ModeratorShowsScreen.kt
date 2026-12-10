@@ -1,10 +1,8 @@
 package com.iu.radio_app.ui.moderator.shows
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,13 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,16 +27,23 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.iu.radio_app.R
+import com.iu.radio_app.model.Host
 import com.iu.radio_app.model.RatingSummary
+import com.iu.radio_app.model.Show
 import com.iu.radio_app.ui.components.HeroContainer
+import com.iu.radio_app.ui.components.HeroSupportingText
 import com.iu.radio_app.ui.components.HeroTitle
 import com.iu.radio_app.ui.components.LiveTag
+import com.iu.radio_app.ui.components.SortChip
+import com.iu.radio_app.ui.theme.RadioappTheme
 import java.util.Locale
+import kotlin.time.Instant
 
 @Composable
 fun ModeratorShowsRoute(
@@ -86,43 +88,14 @@ fun ModeratorShowsScreen(
                     style = MaterialTheme.typography.titleLarge,
                 )
 
-                OutlinedButton(
+                SortChip(
+                    label = stringResource(
+                        if (state.sort == ShowSort.RATING) R.string.moderator_shows_rating else R.string.moderator_shows_votes,
+                    ),
                     onClick = {
-                        onSortChange(
-                            if (state.sort == ShowSort.RATING)
-                                ShowSort.VOTES
-                            else
-                                ShowSort.RATING
-                        )
+                        onSortChange(if (state.sort == ShowSort.RATING) ShowSort.VOTES else ShowSort.RATING)
                     },
-                    modifier = Modifier.height(38.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant,
-                    ),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (state.sort == ShowSort.RATING)
-                                R.string.moderator_shows_rating
-                            else
-                                R.string.moderator_shows_votes,
-                        ),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Icon(
-                        painterResource(R.drawable.ic_sort),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
+                )
             }
 
             Spacer(Modifier.height(8.dp))
@@ -173,30 +146,19 @@ private fun BestShowHeader(state: ModeratorShowsUiState) {
 
                     Spacer(Modifier.height(12.dp))
 
-                    val supporting = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = SUPPORTING_ALPHA)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(
-                            text = formatRating(best.summary),
-                            color = supporting,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        HeroSupportingText(formatRating(best.summary))
                         Icon(
                             painterResource(R.drawable.ic_star_filled),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.inversePrimary,
                             modifier = Modifier.size(16.dp),
                         )
-                        Text(
-                            text = "· " + pluralStringResource(
-                                R.plurals.moderator_profile_votes,
-                                best.summary.count,
-                                best.summary.count,
-                            ),
-                            color = supporting,
-                            style = MaterialTheme.typography.bodySmall,
+                        HeroSupportingText(
+                            "· " + pluralStringResource(R.plurals.moderator_profile_votes, best.summary.count, best.summary.count),
                         )
                     }
                 }
@@ -265,9 +227,29 @@ private fun ShowTableRow(item: ModeratorShowItem) {
 /** Breite der Rating-Spalte wie in Figma, rechtsbündig. */
 private val RATING_COLUMN = 80.dp
 
-private const val SUPPORTING_ALPHA = 0.7f
-
 private fun formatRating(summary: RatingSummary): String =
     summary.average?.let {
         String.format(Locale.GERMANY, "%.1f", it)
     } ?: "–"
+
+@Preview(showBackground = true, heightDp = 800)
+@Composable
+private fun ModeratorShowsScreenPreview() {
+    val host = Host("elise-mueller", "Elise Müller", "", null, "elise@radio-app.test")
+    val start = Instant.parse("2026-12-10T08:00:00Z")
+    val shows =
+        listOf(
+            "Vormittag mit Elise" to mapOf(5 to 80, 4 to 50, 3 to 26),
+            "Sunday Blues" to mapOf(5 to 1),
+            "Oldies" to emptyMap(),
+        ).mapIndexed { i, (title, stars) ->
+            ModeratorShowItem(Show("s$i", title, host, start, start), RatingSummary(stars))
+        }
+    RadioappTheme { ModeratorShowsScreen(ModeratorShowsUiState(shows = shows), onSortChange = {}) }
+}
+
+@Preview(showBackground = true, heightDp = 500)
+@Composable
+private fun ModeratorShowsScreenEmptyPreview() {
+    RadioappTheme { ModeratorShowsScreen(ModeratorShowsUiState(), onSortChange = {}) }
+}
