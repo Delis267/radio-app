@@ -106,7 +106,7 @@ class SimulatedStation(
 
     private fun startOf(slot: Long): Instant = PROGRAM_START + (interval.inWholeMilliseconds * slot).milliseconds
 
-    private fun trackInSlot(slot: Long): PlayedTrack = PlayedTrack(CATALOG[(slot % CYCLE).toInt()], startOf(slot))
+    private fun trackInSlot(slot: Long): PlayedTrack = PlayedTrack(ROTATION[(slot % CYCLE).toInt()], startOf(slot))
 
     /** Die Ausgabe, die in [slot] läuft, mit Beginn und Ende dieser Ausgabe. */
     private fun showInSlot(slot: Long): Show {
@@ -186,45 +186,68 @@ class SimulatedStation(
                 email = "tom@radio-app.test",
             )
 
-        /** Sendungen in der Reihenfolge, in der sie laufen. Jeder Titel gehört zu genau einer Sendung. */
+        /** Sendungen in der Reihenfolge, in der sie laufen. Ein Titel kann in mehreren Sendungen laufen. */
         private val SCHEDULE =
-            listOf(
-                Plan(
-                    id = "sendung-elise",
-                    title = "Sendung mit Elise",
-                    host = ELISE,
-                    playlist =
-                        listOf(
-                            track("bohemian-rhapsody", "Bohemian Rhapsody", "Queen", "A Night at the Opera", 1975),
-                            track("dont-stop-me-now", "Don't Stop Me Now", "Queen", "Jazz", 1978),
-                            track("billie-jean", "Billie Jean", "Michael Jackson", "Thriller", 1982),
-                            track("99-luftballons", "99 Luftballons", "Nena", "Nena", 1983),
-                            track("major-tom", "Major Tom (Völlig losgelöst)", "Peter Schilling", "Fehler im System", 1983),
-                        ),
-                ),
-                Plan(
-                    id = "sendung-tom",
-                    title = "Sendung mit Tom",
-                    host = TOM,
-                    playlist =
-                        listOf(
-                            track("rolling-in-the-deep", "Rolling in the Deep", "Adele", "21", 2010),
-                            track("atemlos", "Atemlos durch die Nacht", "Helene Fischer", "Farbenspiel", 2013),
-                            track("auf-uns", "Auf uns", "Andreas Bourani", "Hey", 2014),
-                            track("blinding-lights", "Blinding Lights", "The Weeknd", "After Hours", 2019),
-                            track("bad-guy", "bad guy", "Billie Eilish", "When We All Fall Asleep, Where Do We Go?", 2019),
-                        ),
-                ),
-            )
+            run {
+                val elise =
+                    Plan(
+                        id = "sendung-elise",
+                        title = "Sendung mit Elise",
+                        host = ELISE,
+                        playlist =
+                            listOf(
+                                track("bohemian-rhapsody", "Bohemian Rhapsody", "Queen", "A Night at the Opera", 1975),
+                                track("dont-stop-me-now", "Don't Stop Me Now", "Queen", "Jazz", 1978),
+                                track("billie-jean", "Billie Jean", "Michael Jackson", "Thriller", 1982),
+                                track("99-luftballons", "99 Luftballons", "Nena", "Nena", 1983),
+                                track("major-tom", "Major Tom (Völlig losgelöst)", "Peter Schilling", "Fehler im System", 1983),
+                            ),
+                    )
+                val tom =
+                    Plan(
+                        id = "sendung-tom",
+                        title = "Sendung mit Tom",
+                        host = TOM,
+                        playlist =
+                            listOf(
+                                track("rolling-in-the-deep", "Rolling in the Deep", "Adele", "21", 2010),
+                                track("atemlos", "Atemlos durch die Nacht", "Helene Fischer", "Farbenspiel", 2013),
+                                track("auf-uns", "Auf uns", "Andreas Bourani", "Hey", 2014),
+                                track("blinding-lights", "Blinding Lights", "The Weeknd", "After Hours", 2019),
+                                track("bad-guy", "bad guy", "Billie Eilish", "When We All Fall Asleep, Where Do We Go?", 2019),
+                            ),
+                    )
+                val earlier = elise.playlist + tom.playlist
+                val sundayBlues =
+                    Plan(
+                        id = "sunday-blues",
+                        title = "Sunday Blues",
+                        host = ELISE,
+                        playlist =
+                            listOf(
+                                "99-luftballons",
+                                "bohemian-rhapsody",
+                                "dont-stop-me-now",
+                                "billie-jean",
+                                "major-tom",
+                                "rolling-in-the-deep",
+                                "atemlos",
+                            ).map { id -> earlier.first { it.id == id } },
+                    )
+                listOf(elise, tom, sundayBlues)
+            }
+
+        /** Sendeplätze eines Durchlaufs in Sendereihenfolge. Titel, die in mehreren Sendungen laufen, stehen mehrfach darin. */
+        val ROTATION: List<Track> = SCHEDULE.flatMap { it.playlist }
 
         /** Alle Titel, die der Sender spielt und die man sich wünschen kann, in Sendereihenfolge. */
-        val CATALOG: List<Track> = SCHEDULE.flatMap { it.playlist }
+        val CATALOG: List<Track> = ROTATION.distinct()
 
         /** Alle Moderationen aus dem Sendeplan. */
         private val HOSTS: List<Host> = SCHEDULE.map { it.host }.distinct()
 
         /** Sendeplätze für einen Durchlauf aller Sendungen. */
-        private val CYCLE: Long = CATALOG.size.toLong()
+        private val CYCLE: Long = ROTATION.size.toLong()
 
         /** Erster Sendeplatz jeder Sendung innerhalb eines Durchlaufs. */
         private val OFFSETS: Map<String, Int> =
