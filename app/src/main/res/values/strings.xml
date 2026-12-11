@@ -150,5 +150,12 @@
         <item quantity="other">Wünsche</item>
     </plurals>
 
-
+    <!-- Live (Sicht der Moderator:in) -->
+    <string name="moderator_live_ratings_title">Bewertungen</string>
+    <string name="moderator_live_playlist_rating">Aktuelle Playlist</string>
+    <string name="moderator_live_moderation_rating">Moderation</string>
+    <string name="moderator_live_rating_scale">/5</string>
+    <string name="moderator_live_top_requests_title">Häufigste Songwünsche</string>
+    <string name="moderator_live_no_show">Aktuell keine Sendung</string>
+    <string name="moderator_live_show_time_format">%1$d - %2$d Uhr</string>
 </resources>
