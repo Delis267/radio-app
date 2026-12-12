@@ -1,7 +1,9 @@
 import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+import org.gradle.testing.jacoco.tasks.JacocoReport
 import java.util.Properties
 
 plugins {
+    jacoco
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -63,6 +65,8 @@ android {
     buildTypes {
         debug {
             enableUnitTestCoverage = true
+            // Nur zum Messen des E2E-Tests (e2e/happy-path.sh --abdeckung): JaCoCo zählt in der laufenden App mit
+            enableAndroidTestCoverage = providers.gradleProperty("radio.e2eCoverage").map(String::toBoolean).getOrElse(false)
         }
         release {
             if (keystoreFile != null) {
@@ -142,3 +146,37 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+/**
+ * Abdeckungsbericht aus Messdaten von JaCoCo, z. B. vom E2E-Test (e2e/happy-path.sh --abdeckung).
+ * `-Pradio.coverageData` nennt eine oder mehrere `.exec`- bzw. `.ec`-Dateien, durch Komma getrennt.
+ * `-Pradio.coverageName` legt den Ordner unter build/reports/coverage fest.
+ */
+tasks.register<JacocoReport>("coverageReportFromData") {
+    group = "verification"
+    description = "Abdeckungsbericht aus vorhandenen Messdaten, z. B. vom E2E-Test"
+    val data = providers.gradleProperty("radio.coverageData").map { files -> files.split(',').map { file(it.trim()) } }
+    executionData.setFrom(data)
+    // JaCoCo übergeht fehlende Dateien ohne Meldung, der Bericht wäre dann unbemerkt unvollständig
+    val missing = data.map { files -> files.filterNot { it.isFile } }
+    doFirst {
+        if (missing.get().isNotEmpty()) throw GradleException("Messdaten nicht gefunden: ${missing.get().joinToString()}")
+    }
+    // Dieselben Klassen, die AGP für die Messung instrumentiert, sonst passen die Messdaten nicht
+    classDirectories.setFrom(
+        fileTree(layout.buildDirectory.dir("intermediates/classes/debug/transformDebugClassesWithAsm/dirs")) {
+            exclude("**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/*_Hilt*", "**/Hilt_*", "**/*_Factory*", "**/*_MembersInjector*", "**/hilt_aggregated_deps/**", "dagger/**")
+        },
+    )
+    sourceDirectories.setFrom("src/main/java", "src/debug/java")
+    val name = providers.gradleProperty("radio.coverageName").getOrElse("e2e")
+    reports {
+        xml.required = true
+        html.required = true
+        xml.outputLocation = layout.buildDirectory.file("reports/coverage/$name/report.xml")
+        html.outputLocation = layout.buildDirectory.dir("reports/coverage/$name/html")
+    }
+}
+
+// Übersicht der Testabdeckung je Testart (scripts/testabdeckung.sh)
+apply(from = "coverage.gradle.kts")
