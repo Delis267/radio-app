@@ -2,7 +2,6 @@
     <string name="app_name">radio-app</string>
 
     <!-- Login -->
-    <string name="login_title">Anmelden</string>
     <string name="login_email_label">E-Mail</string>
     <string name="login_password_label">Passwort</string>
     <string name="login_submit">Anmelden</string>
@@ -41,6 +40,7 @@
 
     <!-- Komponenten -->
     <string name="live_tag_default">Live</string>
+    <string name="sort_chip_action">Sortierung wechseln</string>
     <!-- Platznummer in einer Rangliste, z. B. „1.“ -->
     <string name="track_rank">%1$d.</string>
     <plurals name="rating_star">
@@ -120,8 +120,7 @@
     <string name="moderator_profile_percent">%1$d%%</string>
     <string name="moderator_profile_comments">Kommentare</string>
     <string name="moderator_profile_sort_date">Datum</string>
-    <string name="moderator_profile_sort_newest">Neueste zuerst</string>
-    <string name="moderator_profile_sort_oldest">Älteste zuerst</string>
+    <string name="moderator_profile_sort_rating">Rating</string>
     <string name="moderator_profile_comment_time">%1$s · %2$s Uhr</string>
     <string name="moderator_profile_comment_stars">%1$d von 5 Sternen</string>
     <string name="moderator_profile_no_ratings">Noch keine Bewertungen für deine Moderation</string>
@@ -149,6 +148,13 @@
         <item quantity="one">Wunsch</item>
         <item quantity="other">Wünsche</item>
     </plurals>
+    <string name="moderator_shows_title">Deine Sendungen</string>
+    <string name="moderator_shows_top">Beliebteste Sendung</string>
+    <string name="moderator_shows_none">Noch keine Sendungen</string>
+    <string name="moderator_shows_empty">Noch keine Sendungen vorhanden</string>
+    <!-- Sortierung -->
+    <string name="moderator_shows_votes">Stimmen</string>
+    <string name="moderator_shows_rating">Rating</string>
 
     <!-- Live (Sicht der Moderator:in) -->
     <string name="moderator_live_ratings_title">Bewertungen</string>

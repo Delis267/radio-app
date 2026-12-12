@@ -7,6 +7,9 @@ Design-Werte stehen zentral im Theme (`ui/theme/`), Screens und Komponenten lese
 - Rollen werden nach Bedeutung gewählt, nicht nach Farbton. Derselbe Wert darf in mehreren Rollen stehen (z. B. `surface` und `background`).
 - Hat eine Figma-Farbe keine passende Rolle, klären wir das zuerst im Design (Farbe angleichen oder einer Rolle zuordnen).
   Eine eigene Farbe außerhalb des Schemas ist die Ausnahme und wird hier ergänzt.
+  Ausnahme: `HeroSupporting` (#E7E2D7 mit 80 % Deckkraft) für Nebentexte im dunklen Hero (Figma „inverse-supporting“),
+  genutzt nur über `HeroSupportingText` in `Hero.kt`. Der Ton ist derselbe wie `surfaceContainer`, das ist aber eine
+  Hintergrundrolle. Für Nebentext auf `inverseSurface` hat Material 3 keine Rolle (kein `inverseOnSurfaceVariant`).
 - Nur ein helles Farbschema, Dynamic Color ist aus. Dark Mode kommt erst, wenn es dafür ein Design in Figma gibt.
 - Überschriften (Figma „FUNK/…“) in Space Grotesk Bold über `headlineLarge`, `titleLarge` und `titleMedium`, alles andere in Roboto.
   Beide Schriften liegen als TTF in `res/font/`, die Lizenzen in `docs/licenses/`.

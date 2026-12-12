@@ -2,6 +2,7 @@ package com.iu.radio_app.data.radio
 
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.iu.radio_app.model.Host
@@ -58,7 +59,7 @@ class SimulatedStationTest {
             val station = runningStation()
             runCurrent()
 
-            advanceTimeBy(SimulatedStation.INTERVAL * SimulatedStation.CATALOG.size)
+            advanceTimeBy(SimulatedStation.INTERVAL * SimulatedStation.ROTATION.size)
             runCurrent()
 
             assertThat(station.nowPlaying.value?.track).isEqualTo(SimulatedStation.CATALOG[0])
@@ -74,7 +75,7 @@ class SimulatedStationTest {
             val second = SimulatedStation(backgroundScope, clock, SimulatedStation.INTERVAL)
             runCurrent()
 
-            val expected = SimulatedStation.CATALOG[23 % SimulatedStation.CATALOG.size]
+            val expected = SimulatedStation.ROTATION[23 % SimulatedStation.ROTATION.size]
             assertThat(first.nowPlaying.value?.track).isEqualTo(expected)
             assertThat(first.nowPlaying.value).isEqualTo(second.nowPlaying.value)
             assertThat(first.nowPlaying.value?.startedAt)
@@ -105,7 +106,7 @@ class SimulatedStationTest {
             val show = station.currentShow.value
             assertThat(show.host).isEqualTo(SimulatedStation.TOM)
             assertThat(show.startsAt).isEqualTo(slotStart(ELISE_TRACKS))
-            assertThat(show.endsAt).isEqualTo(slotStart(SimulatedStation.CATALOG.size))
+            assertThat(show.endsAt).isEqualTo(slotStart(ELISE_TRACKS + TOM_TRACKS))
             assertThat(station.nowPlaying.value?.track).isEqualTo(SimulatedStation.CATALOG[ELISE_TRACKS])
         }
 
@@ -132,6 +133,23 @@ class SimulatedStationTest {
                 .containsExactly(SimulatedStation.PROGRAM_START)
         }
 
+    @Test
+    fun `nach Tom laeuft Sunday Blues von Elise mit Titeln aus dem Katalog`() =
+        runTest {
+            val station = SimulatedStation(backgroundScope, fixedClock(slotStart(ELISE_TRACKS + TOM_TRACKS)), SimulatedStation.INTERVAL)
+            runCurrent()
+
+            val show = station.currentShow.value
+            assertThat(show.title).isEqualTo("Sunday Blues")
+            assertThat(show.host).isEqualTo(SimulatedStation.ELISE)
+            assertThat(show.endsAt).isEqualTo(slotStart(SimulatedStation.ROTATION.size))
+            assertThat(station.showsOf(SimulatedStation.ELISE.id).first().map { it.title })
+                .containsExactly("Sunday Blues", "Sendung mit Elise")
+            // Wiederholte Titel stehen nur einmal im Katalog, sonst findet die Suche sie doppelt
+            assertThat(SimulatedStation.CATALOG).isEqualTo(SimulatedStation.CATALOG.distinct())
+            assertThat(SimulatedStation.CATALOG).hasSize(ELISE_TRACKS + TOM_TRACKS)
+        }
+
     /** ID der Sendung von [host], abgelesen aus den letzten Ausgaben. */
     private suspend fun SimulatedStation.currentShowIdOf(host: Host): String = showsOf(host.id).first().single().id
 
@@ -145,5 +163,6 @@ class SimulatedStationTest {
     private companion object {
         /** Länge der Playlist von Elise, die als erste Sendung läuft. */
         const val ELISE_TRACKS = 5
+        const val TOM_TRACKS = 5
     }
 }

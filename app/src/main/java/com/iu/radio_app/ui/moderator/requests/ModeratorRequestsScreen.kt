@@ -1,11 +1,9 @@
 package com.iu.radio_app.ui.moderator.requests
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,13 +12,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
@@ -51,6 +47,7 @@ import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroTitle
 import com.iu.radio_app.ui.components.MessageSnackbar
 import com.iu.radio_app.ui.components.ScreenWithBottomSection
+import com.iu.radio_app.ui.components.SortChip
 import com.iu.radio_app.ui.components.TrackRow
 import com.iu.radio_app.ui.theme.RadioappTheme
 import kotlin.time.Instant
@@ -101,7 +98,13 @@ fun ModeratorRequestsScreen(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
-                SortChip(state.sort, onToggleSort)
+                SortChip(
+                    label =
+                        stringResource(
+                            if (state.sort == RequestSort.FREQUENCY) R.string.moderator_requests_sort_frequency else R.string.moderator_requests_sort_date,
+                        ),
+                    onClick = onToggleSort,
+                )
             }
             Spacer(Modifier.height(8.dp))
             if (state.tracks.isEmpty()) {
@@ -224,40 +227,6 @@ private fun RankedRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-// TODO: Nach dem Merge von PR #75 mit dem Datum-Button aus ModeratorProfileScreen zu einer Komponente zusammenführen
-/** Zeigt die aktuelle Sortierung, Antippen schaltet direkt auf die andere um. */
-@Composable
-private fun SortChip(
-    sort: RequestSort,
-    onToggle: () -> Unit,
-) {
-    OutlinedButton(
-        onClick = onToggle,
-        modifier = Modifier.height(36.dp),
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        colors =
-            ButtonDefaults.outlinedButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-        contentPadding = PaddingValues(horizontal = 12.dp),
-    ) {
-        Text(
-            stringResource(
-                if (sort == RequestSort.FREQUENCY) R.string.moderator_requests_sort_frequency else R.string.moderator_requests_sort_date,
-            ),
-        )
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            painterResource(R.drawable.ic_sort),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(14.dp),
-        )
     }
 }
 

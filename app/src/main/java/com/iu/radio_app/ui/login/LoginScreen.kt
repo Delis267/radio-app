@@ -1,21 +1,22 @@
 package com.iu.radio_app.ui.login
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iu.radio_app.R
+import com.iu.radio_app.ui.components.PrimaryButton
 import com.iu.radio_app.ui.theme.RadioappTheme
 
 /** Verbindet den Bildschirm mit dem ViewModel. Nach der Anmeldung wechselt `RadioAppRoot` zur App. */
@@ -51,43 +53,53 @@ fun LoginScreen(
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val fieldColors =
+        TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        )
+    // Abstände aus Figma (Login_01). Gleich große Flächen über und unter der Maske halten sie vertikal mittig
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        modifier = modifier.fillMaxSize().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(
+        Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+            Image(
+                painterResource(R.drawable.logo_funk),
+                contentDescription = stringResource(R.string.logo_description),
+                modifier = Modifier.padding(bottom = 78.dp),
+            )
+        }
+        TextField(
             value = state.email,
             onValueChange = onEmailChange,
             label = { Text(stringResource(R.string.login_email_label)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            colors = fieldColors,
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+        TextField(
             value = state.password,
             onValueChange = onPasswordChange,
             label = { Text(stringResource(R.string.login_password_label)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth(),
+            colors = fieldColors,
+            modifier = Modifier.fillMaxWidth().padding(top = 11.dp),
         )
         state.errorMessage?.let {
-            Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+            Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 11.dp))
         }
-        Button(
+        PrimaryButton(
+            text = stringResource(R.string.login_submit),
             onClick = onSignIn,
             enabled = state.canSubmit,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            if (state.isLoading) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                Text(stringResource(R.string.login_submit))
-            }
-        }
+            loading = state.isLoading,
+            modifier = Modifier.fillMaxWidth().padding(top = 19.dp),
+        )
+        Spacer(Modifier.weight(1f))
     }
 }
 

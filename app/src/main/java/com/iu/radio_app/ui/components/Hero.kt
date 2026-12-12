@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iu.radio_app.R
+import com.iu.radio_app.ui.theme.HeroSupporting
 import com.iu.radio_app.ui.theme.RadioappTheme
 
 /** Dunkler Kopfbereich. Definiert nur grobes Layout, Inhalt kommt aus dem jeweiligen Screen */
@@ -58,12 +58,21 @@ fun HeroTitle(
     showLine: Boolean = false,
 ) {
     Column(modifier = modifier) {
-        Text(title, color = Color.White, style = MaterialTheme.typography.headlineLarge)
+        Text(title, style = MaterialTheme.typography.headlineLarge)
         if (showLine) {
             Spacer(Modifier.height(13.dp))
             Box(Modifier.size(width = 32.dp, height = 3.dp).background(MaterialTheme.colorScheme.inversePrimary))
         }
     }
+}
+
+/** Nebentext im [HeroContainer], z. B. Album oder Anzahl Stimmen. Gedämpft, damit Titel und Hauptinfo vorgehen. */
+@Composable
+fun HeroSupportingText(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(text, modifier = modifier, color = HeroSupporting, style = MaterialTheme.typography.bodySmall)
 }
 
 /** Markierung über dem [HeroTitle] mit pulsierendem Punkt. Default ohne [text]: Live */
@@ -108,6 +117,7 @@ private fun HeroWithLinePreview() {
             HeroTitle("Elise\nMüller", showLine = true)
             Spacer(Modifier.height(14.dp))
             Text("Moderation", style = MaterialTheme.typography.bodyMedium)
+            HeroSupportingText("Album: Best of | 2025")
         }
     }
 }
