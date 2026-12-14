@@ -101,3 +101,6 @@ onFlowComplete:
 
 - stopRecording:
     label: "Videoaufnahme beendet"
+
+# Im Hintergrund schreibt eine für die Messung gebaute App ihre Abdeckung (e2e/happy-path.sh --abdeckung)
+- pressKey: Home

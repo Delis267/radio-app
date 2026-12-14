@@ -10,5 +10,7 @@ class RadioApp : Application() {
         super.onCreate()
         // Vor der ersten Firebase-Anfrage, im Stub-Modus wird Firebase nicht genutzt
         if (!BuildConfig.USE_STUBS) installAppCheck()
+        // Nur in der für den E2E-Test instrumentierten App aktiv
+        installCoverageDump(this)
     }
 }
