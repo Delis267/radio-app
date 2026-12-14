@@ -23,7 +23,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +48,7 @@ import com.iu.radio_app.model.RatingTarget
 import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroSupportingText
 import com.iu.radio_app.ui.components.HeroTitle
+import com.iu.radio_app.ui.components.SecondaryButton
 import com.iu.radio_app.ui.components.SortChip
 import com.iu.radio_app.ui.components.formatAverage
 import com.iu.radio_app.ui.components.formatDate
@@ -115,14 +115,13 @@ private fun RatingHeader(state: ModeratorProfileUiState) {
                 painterResource(R.drawable.ic_star_filled),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.inversePrimary,
-                modifier = Modifier.size(30.dp),
+                modifier = Modifier.size(24.dp),
             )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                formatAverage(summary),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.weight(1f),
-            )
+            Spacer(Modifier.width(6.dp))
+            Text(formatAverage(summary), style = MaterialTheme.typography.headlineLarge)
+            Spacer(Modifier.width(4.dp))
+            HeroSupportingText(stringResource(R.string.rating_scale))
+            Spacer(Modifier.weight(1f))
             HeroSupportingText(pluralStringResource(R.plurals.rating_votes, summary.count, summary.count))
         }
         Spacer(Modifier.height(16.dp))
@@ -255,11 +254,7 @@ private fun SummaryCard(
                 if (state.aiSummary != null) Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.moderator_profile_summary_failed), style = MaterialTheme.typography.bodySmall, color = colors.error)
                 Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = onSummarize,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                ) { Text(stringResource(R.string.snackbar_retry)) }
+                SecondaryButton(text = stringResource(R.string.snackbar_retry), onClick = onSummarize, modifier = Modifier.fillMaxWidth())
             }
             // Neue Kommentare bei offenem Tab: erst beim nächsten Öffnen zusammenfassen
             state.canSummarize -> {

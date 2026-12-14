@@ -46,7 +46,7 @@ class SystemUpNextNotifier
             val notification =
                 NotificationCompat
                     .Builder(context, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_heart)
+                    .setSmallIcon(R.drawable.ic_heart_filled)
                     .setContentTitle(context.getString(R.string.notification_request_up_next_title))
                     .setContentText(context.getString(R.string.notification_request_up_next_text, request.track.artist, request.track.title))
                     .setContentIntent(openApp())

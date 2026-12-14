@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -39,6 +38,7 @@ import com.iu.radio_app.ui.components.HostPhoto
 import com.iu.radio_app.ui.components.LiveTag
 import com.iu.radio_app.ui.components.MessageSnackbar
 import com.iu.radio_app.ui.components.PrimaryButton
+import com.iu.radio_app.ui.components.SecondaryButton
 import com.iu.radio_app.ui.components.ScreenWithBottomSection
 import com.iu.radio_app.ui.components.StarRating
 import com.iu.radio_app.ui.listener.hostprofile.HostProfileViewModel.Companion.MAX_OPINION_LENGTH
@@ -203,13 +203,11 @@ private fun ThanksCard() {
 /** Öffnet das Formular mit der gespeicherten Bewertung, erneutes Absenden ersetzt sie. */
 @Composable
 private fun ChangeOpinionButton(onClick: () -> Unit) {
-    OutlinedButton(
+    SecondaryButton(
+        text = stringResource(R.string.host_change_opinion),
         onClick = onClick,
-        shape = MaterialTheme.shapes.small,
-        modifier = Modifier.padding(start = 15.dp, end = 15.dp, top = 16.dp, bottom = 24.dp).fillMaxWidth().height(48.dp),
-    ) {
-        Text(stringResource(R.string.host_change_opinion))
-    }
+        modifier = Modifier.padding(start = 15.dp, end = 15.dp, top = 16.dp, bottom = 24.dp).fillMaxWidth(),
+    )
 }
 
 @Preview(showBackground = true, heightDp = 900)

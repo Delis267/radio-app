@@ -19,6 +19,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -98,9 +99,12 @@ fun ShowScreen(
             if (state.playlist.isEmpty()) {
                 Text(stringResource(R.string.show_no_tracks), style = MaterialTheme.typography.bodyMedium)
             } else {
-                state.playlist.forEach { played ->
-                    PlaylistItem(played)
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                // Wie bei „Songwunsch“: Trennlinie nur zwischen zwei Songs
+                state.playlist.forEachIndexed { index, played ->
+                    key(played.startedAt) {
+                        if (index > 0) HorizontalDivider()
+                        PlaylistItem(played)
+                    }
                 }
             }
         }
@@ -140,7 +144,7 @@ private fun ShowHeader(
 
 @Composable
 private fun PlaylistItem(played: PlayedTrack) {
-    TrackRow(played.track) {
+    TrackRow(played.track, modifier = Modifier.padding(vertical = 16.dp)) {
         Text(
             stringResource(R.string.clock_time, formatTime(played.startedAt)),
             style = MaterialTheme.typography.bodySmall,

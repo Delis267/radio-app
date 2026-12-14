@@ -45,7 +45,7 @@ import com.iu.radio_app.ui.components.LiveTag
 import com.iu.radio_app.ui.components.OutlinedSection
 import com.iu.radio_app.ui.components.RequestedTrackRow
 import com.iu.radio_app.ui.components.formatAverage
-import com.iu.radio_app.ui.components.formatHour
+import com.iu.radio_app.ui.components.formatTime
 import com.iu.radio_app.ui.theme.RadioappTheme
 import kotlin.time.Instant
 
@@ -92,41 +92,30 @@ fun ModeratorLiveScreen(
 @Composable
 private fun LiveShowHeader(show: Show?) {
     HeroContainer {
+        LiveTag(text = stringResource(R.string.now_playing_live_tag))
+        Spacer(Modifier.height(12.dp))
         if (show == null) {
-            LiveTag(text = stringResource(R.string.now_playing_live_tag))
-            Spacer(Modifier.height(12.dp))
             HeroTitle(title = stringResource(R.string.moderator_live_no_show), showLine = true)
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .padding(end = 16.dp),
-                ) {
-                    LiveTag(text = stringResource(R.string.now_playing_live_tag))
-                    Spacer(Modifier.height(12.dp))
-                    HeroTitle(title = show.title, showLine = true)
-                    Spacer(Modifier.height(14.dp))
-                    HeroSupportingText(
-                        stringResource(R.string.moderator_live_show_hours, formatHour(show.startsAt), formatHour(show.endsAt)),
-                    )
-                }
-
-                HostPhoto(
-                    photoUrl = show.host.photoUrl,
-                    contentDescription = stringResource(R.string.host_photo_description, show.host.name),
-                    modifier =
-                        Modifier
-                            .padding(top = 8.dp)
-                            .size(width = 128.dp, height = 145.dp)
-                            .clip(MaterialTheme.shapes.medium),
+            return@HeroContainer
+        }
+        // Wie bei „Sendungen“: Titel und Sendezeit mittig neben dem Foto
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                HeroTitle(title = show.title, showLine = true)
+                Spacer(Modifier.height(14.dp))
+                HeroSupportingText(
+                    stringResource(R.string.show_time_range, formatTime(show.startsAt), formatTime(show.endsAt)),
                 )
             }
+            HostPhoto(
+                photoUrl = show.host.photoUrl,
+                contentDescription = stringResource(R.string.host_photo_description, show.host.name),
+                modifier = Modifier.size(width = 128.dp, height = 145.dp).clip(MaterialTheme.shapes.medium),
+            )
         }
     }
 }
@@ -186,7 +175,7 @@ private fun RatingCard(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = stringResource(R.string.moderator_live_rating_scale),
+                    text = stringResource(R.string.rating_scale),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

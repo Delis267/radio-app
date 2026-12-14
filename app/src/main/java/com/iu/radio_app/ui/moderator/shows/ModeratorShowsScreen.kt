@@ -36,10 +36,10 @@ import com.iu.radio_app.model.Host
 import com.iu.radio_app.model.RatingSummary
 import com.iu.radio_app.model.Show
 import com.iu.radio_app.ui.components.HeroContainer
+import com.iu.radio_app.ui.components.HeroLabel
 import com.iu.radio_app.ui.components.HeroSupportingText
 import com.iu.radio_app.ui.components.HeroTitle
 import com.iu.radio_app.ui.components.HostPhoto
-import com.iu.radio_app.ui.components.LiveTag
 import com.iu.radio_app.ui.components.SortChip
 import com.iu.radio_app.ui.components.formatAverage
 import com.iu.radio_app.ui.theme.RadioappTheme
@@ -109,7 +109,7 @@ fun ModeratorShowsScreen(
 private fun BestShowHeader(state: ModeratorShowsUiState) {
     val best = state.topRated ?: state.sortedShows.firstOrNull()
     HeroContainer {
-        LiveTag(text = stringResource(if (state.topRated != null) R.string.moderator_shows_top else R.string.moderator_shows_title))
+        HeroLabel(stringResource(if (state.topRated != null) R.string.moderator_shows_top else R.string.moderator_shows_title))
         Spacer(Modifier.height(10.dp))
         if (best == null) {
             HeroTitle(stringResource(R.string.moderator_shows_none))
