@@ -2,7 +2,7 @@
 Wir testen nach der Testpyramide: viele schnelle Tests unten, wenige umfassende oben.
 Das Repository-Interface ist die einzige Naht für Fakes. Unit-Tests prüfen von beiden Seiten bis zu ihr.
 
-![Testpyramide mit Laufzeiten](src/testarchitektur.png)
+![Testpyramide mit Laufzeiten](../diagrams/testarchitektur.png)
 
 Laufzeiten lokal gemessen im Dezember 2026, je Ebene insgesamt und ohne Kompilieren.
 
@@ -15,6 +15,8 @@ Laufzeiten lokal gemessen im Dezember 2026, je Ebene insgesamt und ohne Kompilie
 | E2E-Test | ein Happy Path über beide Rollen, App auf dem Emulator mit echtem Firebase | keiner | `e2e/` (Maestro), nur lokal |
 
 - Fakes liegen in `src/test/java/com/iu/radio_app/data/<thema>/Fake<Thema>Repository.kt`.
+- ViewModel-Tests dürfen statt eines Fakes den Stub nutzen, solange er reicht. Einen Fake gibt es, sobald ein Test Fehler oder Verzögerungen braucht, z. B. beim Bewerten.
+- Ausnahme: `RequestUpNextViewModel` hängt am `SongRequestWatcher`, nicht an einem Repository. Sein Test nutzt deshalb den echten Watcher mit Stub und Sender, die Logik des Watchers prüft `SongRequestWatcherTest`.
 - Unterhalb der UI-Seite und innerhalb der Datenseite wird nichts gefaked.
 - Fake und Stub bestehen denselben Vertragstest, damit beide dasselbe Verhalten abbilden. Bisher gibt es ihn nur für die Anmeldung.
 - Composables haben keine eigenen Tests, die Use-Case-Tests bedienen sie mit.

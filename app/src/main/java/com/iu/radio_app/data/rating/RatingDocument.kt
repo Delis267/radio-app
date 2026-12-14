@@ -1,7 +1,6 @@
 package com.iu.radio_app.data.rating
 
 import com.iu.radio_app.model.Rating
-import com.iu.radio_app.model.RatingSummary
 import com.iu.radio_app.model.RatingTarget
 import kotlin.time.Instant
 
@@ -10,7 +9,7 @@ import kotlin.time.Instant
  *
  * ```
  * ratings/{userId}_{targetType}_{targetId}
- *   userId, targetType ("song" | "show" | "moderation"), targetId, stars (1–5), comment (oder null), createdAt
+ *   userId, email, targetType ("song" | "show" | "moderation"), targetId, stars (1–5), comment (oder null), createdAt
  * ```
  *
  * Die feste Dokument-ID je Person und Ziel sorgt dafür, dass eine neue Bewertung die vorige ersetzt.
@@ -94,5 +93,4 @@ internal object RatingDocument {
         )
     }
 
-    fun summaryOf(ratings: List<Rating>) = RatingSummary(ratings.groupingBy { it.stars }.eachCount())
 }

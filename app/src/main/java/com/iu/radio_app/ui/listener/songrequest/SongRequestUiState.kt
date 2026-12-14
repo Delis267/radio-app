@@ -11,7 +11,8 @@ data class SongRequestUiState(
     val openRequests: List<SongRequest> = emptyList(),
     val suggestion: String = "",
     val suggestionExpanded: Boolean = false,
-    val notifyWhenPlayed: Boolean = false,
+    /** Ob man benachrichtigt wird, wenn ein eigener Wunsch als Nächstes läuft, also einen Titel vorher. */
+    val notifyWhenUpNext: Boolean = false,
     /** Gerade abgeschickter Wunsch, solange die Bestätigung statt Start- oder Suchansicht zu sehen ist. */
     val submittedTrack: Track? = null,
     /** Einmalige Rückmeldung, der Screen zeigt sie an und meldet `onMessageShown`. */

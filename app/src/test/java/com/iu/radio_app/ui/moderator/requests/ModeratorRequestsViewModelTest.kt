@@ -2,6 +2,7 @@ package com.iu.radio_app.ui.moderator.requests
 
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -9,14 +10,10 @@ import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.iu.radio_app.MainDispatcherRule
 import com.iu.radio_app.R
-import com.iu.radio_app.data.songrequest.SongRequestRepository
+import com.iu.radio_app.data.songrequest.FakeSongRequestRepository
 import com.iu.radio_app.model.RequestedTrack
-import com.iu.radio_app.model.SongRequest
 import com.iu.radio_app.model.SongSuggestion
 import com.iu.radio_app.model.Track
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
 import kotlin.time.Duration.Companion.minutes
@@ -104,7 +101,7 @@ class ModeratorRequestsViewModelTest {
     }
 
     @Test
-    fun `Wischen blendet den Vorschlag aus, Rueckgaengig holt ihn zurueck`() {
+    fun `Wischen blendet den Vorschlag aus, Rueckgaengig holt ihn zurueck und loescht nicht`() {
         songRequests.suggestions.value = listOf(suggestion("s1"), suggestion("s2"))
         val viewModel = viewModel()
 
@@ -114,8 +111,60 @@ class ModeratorRequestsViewModelTest {
 
         viewModel.onMessageShown()
         viewModel.onUndoRemove()
+        viewModel.onRemovalConfirmed()
         assertThat(viewModel.uiState.value.visibleSuggestions.map { it.id }).containsExactly("s1", "s2")
         assertThat(viewModel.uiState.value.message).isNull()
+        assertThat(songRequests.deleted).isEmpty()
+    }
+
+    @Test
+    fun `geloescht wird erst, wenn die Snackbar ohne Rueckgaengig zu ist`() {
+        songRequests.suggestions.value = listOf(suggestion("s1"), suggestion("s2"))
+        val viewModel = viewModel()
+
+        viewModel.onRemoveSuggestion("s1")
+        assertThat(songRequests.deleted).isEmpty()
+
+        viewModel.onMessageShown()
+        viewModel.onRemovalConfirmed()
+        assertThat(songRequests.deleted).containsExactly("s1")
+        assertThat(viewModel.uiState.value.visibleSuggestions.map { it.id }).containsExactly("s2")
+    }
+
+    @Test
+    fun `naechstes Wischen loescht den vorigen Vorschlag sofort`() {
+        songRequests.suggestions.value = listOf(suggestion("s1"), suggestion("s2"), suggestion("s3"))
+        val viewModel = viewModel()
+
+        viewModel.onRemoveSuggestion("s1")
+        viewModel.onRemoveSuggestion("s2")
+
+        assertThat(songRequests.deleted).containsExactly("s1")
+        viewModel.onUndoRemove()
+        assertThat(viewModel.uiState.value.visibleSuggestions.map { it.id }).containsExactly("s2", "s3")
+    }
+
+    @Test
+    fun `schlaegt Loeschen fehl, erscheint der Vorschlag wieder und Erneut versuchen loescht ihn`() {
+        songRequests.suggestions.value = listOf(suggestion("s1"), suggestion("s2"))
+        songRequests.failDeletes = true
+        val viewModel = viewModel()
+
+        viewModel.onRemoveSuggestion("s1")
+        viewModel.onMessageShown()
+        viewModel.onRemovalConfirmed()
+
+        assertThat(viewModel.uiState.value.visibleSuggestions.map { it.id }).containsExactly("s1", "s2")
+        assertThat(viewModel.uiState.value.message).isEqualTo(R.string.moderator_requests_suggestion_delete_failed)
+        assertThat(viewModel.uiState.value.failedSuggestionId).isEqualTo("s1")
+
+        songRequests.failDeletes = false
+        viewModel.onMessageShown()
+        viewModel.onRetryDelete()
+
+        assertThat(songRequests.deleted).containsExactly("s1")
+        assertThat(viewModel.uiState.value.visibleSuggestions.map { it.id }).containsExactly("s2")
+        assertThat(viewModel.uiState.value.failedSuggestionId).isNull()
     }
 
     @Test
@@ -139,22 +188,6 @@ class ModeratorRequestsViewModelTest {
         count: Int,
         minute: Int,
     ) = RequestedTrack(Track(id, "Titel $id", "Interpret", null, null, null), count, START + minute.minutes)
-
-    /** Liefert nur [requestedTracks] (wie das Repository meistgewünschte zuerst) und [allSuggestions], mehr braucht die Ansicht nicht. */
-    private class FakeSongRequestRepository : SongRequestRepository {
-        val tracks = MutableStateFlow<List<RequestedTrack>>(emptyList())
-        val suggestions = MutableStateFlow<List<SongSuggestion>>(emptyList())
-
-        override val requestedTracks: Flow<List<RequestedTrack>> = tracks
-        override val allSuggestions: Flow<List<SongSuggestion>> = suggestions
-        override val openRequests: Flow<List<SongRequest>> = emptyFlow()
-
-        override suspend fun request(trackId: String): Result<SongRequest> = error("nicht gebraucht")
-
-        override suspend fun suggest(artistAndTitle: String): Result<Unit> = error("nicht gebraucht")
-
-        override suspend fun markPlayed(requestId: String) = error("nicht gebraucht")
-    }
 
     private companion object {
         val START: Instant = Instant.parse("2026-11-30T10:00:00Z")

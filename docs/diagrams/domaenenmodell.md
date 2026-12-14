@@ -21,6 +21,8 @@ classDiagram
         track: Track
         requestedAt: Instant
         status: Status
+        isFulfilledBy(played: PlayedTrack) Boolean
+        markedPlayed() SongRequest
     }
     class Status {
         <<enumeration>>
@@ -31,6 +33,11 @@ classDiagram
         track: Track
         requestCount: Int
         lastRequestedAt: Instant
+    }
+    class SongSuggestion {
+        id: String
+        text: String
+        createdAt: Instant
     }
     class Show {
         id: String
@@ -44,17 +51,14 @@ classDiagram
         name: String
         description: String
         photoUrl: String?
+        email: String
     }
     class User {
         id: String
         email: String
-        displayName: String
-        role: Role
-    }
-    class Role {
-        <<enumeration>>
-        LISTENER
-        HOST
+        hostId: String?
+        /isHost: Boolean
+        of(id, email, hosts) User$
     }
     class Rating {
         target: RatingTarget
@@ -64,7 +68,7 @@ classDiagram
         createdAt: Instant
     }
     class RatingTarget {
-        <<sealed interface>>
+        <<sealed>>
     }
     class Song { trackId: String }
     class ShowTarget["Show"] { showId: String }
@@ -74,16 +78,22 @@ classDiagram
         /count: Int
         /average: Double?
     }
+    class ModerationSummary {
+        text: String
+        newestCommentAt: Instant
+    }
 
     PlayedTrack --> "1" Track
     SongRequest --> "1" Track
     SongRequest --> Status
     RequestedTrack --> "1" Track
     Show --> "1" Host
-    User --> Role
+    SongRequest ..> PlayedTrack : isFulfilledBy
+    User ..> Host : hostId
     Rating --> "1" RatingTarget
     RatingTarget <|.. Song
     RatingTarget <|.. ShowTarget
     RatingTarget <|.. Moderation
     RatingSummary ..> Rating : fasst zusammen
+    ModerationSummary ..> Rating : fasst Kommentare zusammen
 ```

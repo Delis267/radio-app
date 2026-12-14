@@ -9,16 +9,12 @@ import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.iu.radio_app.MainDispatcherRule
 import com.iu.radio_app.data.auth.FakeAuthRepository
-import com.iu.radio_app.data.rating.RatingRepository
-import com.iu.radio_app.data.rating.StubRatingRepository
+import com.iu.radio_app.data.rating.FakeRatingRepository
 import com.iu.radio_app.data.summary.InMemoryModerationSummaryRepository
 import com.iu.radio_app.data.summary.SummaryGenerator
 import com.iu.radio_app.model.Rating
 import com.iu.radio_app.model.RatingSummary
 import com.iu.radio_app.model.RatingTarget
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -40,8 +36,7 @@ class ModeratorProfileViewModelTest {
     @Test
     fun `zeigt Bewertungen und Kommentare der eigenen Moderation`() =
         runTest {
-            ratings.summaries.value = mapOf(HOST_ID to SUMMARY, "andere" to RatingSummary(mapOf(1 to 9)))
-            ratings.comments.value = listOf(OLD, NEW)
+            ratings.others.value = listOf(OLD, NEW) + WITHOUT_COMMENT + Rating(RatingTarget.Moderation("andere"), null, 1, "Andere Moderation", NEWEST.createdAt)
 
             val state = signedInViewModel().uiState.value
 
@@ -56,8 +51,7 @@ class ModeratorProfileViewModelTest {
             val viewModel = signedInViewModel()
             assertThat(viewModel.uiState.value.hasRatings).isFalse()
 
-            ratings.summaries.value = mapOf(HOST_ID to SUMMARY)
-            ratings.comments.value = listOf(NEW)
+            ratings.others.value = listOf(NEW)
 
             assertThat(viewModel.uiState.value.hasRatings).isTrue()
             assertThat(viewModel.uiState.value.sortedComments).containsExactly(NEW)
@@ -68,7 +62,7 @@ class ModeratorProfileViewModelTest {
         runTest {
             // Gleich viele Sterne wie NEW, aber älter als OLD
             val bestOld = NEW.copy(createdAt = Instant.parse("2026-10-28T09:00:00Z"))
-            ratings.comments.value = listOf(OLD, bestOld, NEW)
+            ratings.others.value = listOf(OLD, bestOld, NEW)
             val viewModel = signedInViewModel()
             assertThat(viewModel.uiState.value.sortedComments).containsExactly(NEW, OLD, bestOld)
 
@@ -83,8 +77,7 @@ class ModeratorProfileViewModelTest {
     @Test
     fun `nach dem Abmelden ist nichts mehr zu sehen`() =
         runTest {
-            ratings.summaries.value = mapOf(HOST_ID to SUMMARY)
-            ratings.comments.value = listOf(NEW)
+            ratings.others.value = listOf(NEW)
             val viewModel = signedInViewModel()
 
             auth.signOut()
@@ -108,12 +101,12 @@ class ModeratorProfileViewModelTest {
     @Test
     fun `KI-Karte erscheint erst ab drei Kommentaren`() =
         runTest {
-            ratings.comments.value = listOf(OLD, NEW)
+            ratings.others.value = listOf(OLD, NEW)
             val viewModel = signedInViewModel()
             assertThat(viewModel.uiState.value.showSummaryCard).isFalse()
             assertThat(viewModel.uiState.value.canSummarize).isFalse()
 
-            ratings.comments.value = listOf(OLDEST, OLD, NEW)
+            ratings.others.value = listOf(OLDEST, OLD, NEW)
 
             assertThat(viewModel.uiState.value.showSummaryCard).isTrue()
             assertThat(viewModel.uiState.value.canSummarize).isTrue()
@@ -122,7 +115,7 @@ class ModeratorProfileViewModelTest {
     @Test
     fun `Oeffnen fasst automatisch zusammen, erneut nur bei neuen Kommentaren`() =
         runTest {
-            ratings.comments.value = listOf(OLDEST, OLD, NEW)
+            ratings.others.value = listOf(OLDEST, OLD, NEW)
             val viewModel = signedInViewModel()
 
             viewModel.onOpened()
@@ -132,7 +125,7 @@ class ModeratorProfileViewModelTest {
             assertThat(generator.calls).isEqualTo(1)
 
             // Neuer Kommentar bei offenem Tab: noch keine Anfrage, erst beim nächsten Öffnen
-            ratings.comments.value = listOf(OLDEST, OLD, NEW, NEWEST)
+            ratings.others.value = listOf(OLDEST, OLD, NEW, NEWEST)
             assertThat(generator.calls).isEqualTo(1)
             viewModel.onOpened()
             assertThat(generator.calls).isEqualTo(2)
@@ -141,7 +134,7 @@ class ModeratorProfileViewModelTest {
     @Test
     fun `Oeffnen mit weniger als drei Kommentaren fragt die KI nicht`() =
         runTest {
-            ratings.comments.value = listOf(OLD, NEW)
+            ratings.others.value = listOf(OLD, NEW)
 
             signedInViewModel().onOpened()
 
@@ -151,7 +144,7 @@ class ModeratorProfileViewModelTest {
     @Test
     fun `Zusammenfassen zeigt den Satz und sperrt bis zum naechsten neuen Kommentar`() =
         runTest {
-            ratings.comments.value = listOf(OLDEST, OLD, NEW)
+            ratings.others.value = listOf(OLDEST, OLD, NEW)
             val viewModel = signedInViewModel()
 
             viewModel.onSummarize()
@@ -161,7 +154,7 @@ class ModeratorProfileViewModelTest {
             viewModel.onSummarize()
             assertThat(generator.calls).isEqualTo(1)
 
-            ratings.comments.value = listOf(OLDEST, OLD, NEW, NEWEST)
+            ratings.others.value = listOf(OLDEST, OLD, NEW, NEWEST)
             assertThat(viewModel.uiState.value.canSummarize).isTrue()
         }
 
@@ -169,7 +162,7 @@ class ModeratorProfileViewModelTest {
     fun `Fehler zeigt Hinweis und laesst neuen Versuch zu`() =
         runTest {
             generator.fail = true
-            ratings.comments.value = listOf(OLDEST, OLD, NEW)
+            ratings.others.value = listOf(OLDEST, OLD, NEW)
             val viewModel = signedInViewModel()
 
             viewModel.onSummarize()
@@ -187,7 +180,7 @@ class ModeratorProfileViewModelTest {
     @Test
     fun `Zusammenfassung bleibt fuer ein neues ViewModel erhalten`() =
         runTest {
-            ratings.comments.value = listOf(OLDEST, OLD, NEW)
+            ratings.others.value = listOf(OLDEST, OLD, NEW)
             val repository = InMemoryModerationSummaryRepository(generator)
             auth.signIn("test@radio.app", "passwort")
             ModeratorProfileViewModel(auth, ratings, repository).onSummarize()
@@ -212,17 +205,6 @@ class ModeratorProfileViewModelTest {
         }
     }
 
-    /** Liefert vorgegebene Zusammenfassungen je Moderation und Kommentare der eigenen Moderation. */
-    private class FakeRatingRepository : RatingRepository by StubRatingRepository(samples = emptyList()) {
-        val summaries = MutableStateFlow<Map<String, RatingSummary>>(emptyMap())
-        val comments = MutableStateFlow<List<Rating>>(emptyList())
-
-        override fun summary(target: RatingTarget): Flow<RatingSummary> =
-            summaries.map { all -> (target as? RatingTarget.Moderation)?.let { all[it.hostId] } ?: RatingSummary(emptyMap()) }
-
-        override fun comments(hostId: String): Flow<List<Rating>> = comments.map { all -> all.filter { it.target == RatingTarget.Moderation(hostId) } }
-    }
-
     private companion object {
         const val HOST_ID = "elise"
         val SUMMARY = RatingSummary(mapOf(5 to 3, 3 to 1))
@@ -230,5 +212,9 @@ class ModeratorProfileViewModelTest {
         val NEW = Rating(RatingTarget.Moderation(HOST_ID), "Nutzer 1", 5, "Super", Instant.parse("2026-10-30T10:24:00Z"))
         val OLDEST = Rating(RatingTarget.Moderation(HOST_ID), "Nutzer 3", 4, "Gute Musik", Instant.parse("2026-10-28T10:24:00Z"))
         val NEWEST = Rating(RatingTarget.Moderation(HOST_ID), "Nutzer 4", 2, "Zu viel Gerede", Instant.parse("2026-10-31T09:00:00Z"))
+
+        /** Zwei Bewertungen ohne Kommentar, mit [OLD] und [NEW] ergibt das [SUMMARY]. */
+        val WITHOUT_COMMENT =
+            (5..6).map { Rating(RatingTarget.Moderation(HOST_ID), "Nutzer $it", 5, null, Instant.parse("2026-10-27T10:00:00Z")) }
     }
 }

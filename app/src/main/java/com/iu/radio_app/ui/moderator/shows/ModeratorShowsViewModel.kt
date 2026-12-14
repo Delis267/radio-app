@@ -1,4 +1,3 @@
-
 package com.iu.radio_app.ui.moderator.shows
 
 import androidx.lifecycle.ViewModel
@@ -20,48 +19,36 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Alle Sendungen der angemeldeten Moderation mit ihren Bewertungen, live aktualisiert. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class ModeratorShowsViewModel @Inject constructor(
-    authRepository: AuthRepository,
-    radioRepository: RadioRepository,
-    ratingRepository: RatingRepository,
-) : ViewModel() {
+class ModeratorShowsViewModel
+    @Inject
+    constructor(
+        authRepository: AuthRepository,
+        radioRepository: RadioRepository,
+        ratingRepository: RatingRepository,
+    ) : ViewModel() {
+        private val state = MutableStateFlow(ModeratorShowsUiState())
+        val uiState: StateFlow<ModeratorShowsUiState> = state.asStateFlow()
 
-    private val state = MutableStateFlow(ModeratorShowsUiState())
-    val uiState: StateFlow<ModeratorShowsUiState> = state.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            authRepository.currentUser
-                .flatMapLatest { user ->
-                    val hostId = user?.hostId
-                    if (hostId == null) {
-                        flowOf(emptyList())
-                    } else {
-                        radioRepository.showsOf(hostId)
-                    }
-                }
-                .flatMapLatest { shows ->
-                    val targets = shows.map { RatingTarget.Show(it.id) }.toSet()
-
-                    ratingRepository.summaries(targets).map { summaries ->
-                        shows.map { show ->
-                            ModeratorShowItem(
-                                show = show,
-                                summary = summaries[RatingTarget.Show(show.id)]
-                                    ?: RatingSummary(emptyMap()),
-                            )
+        init {
+            viewModelScope.launch {
+                authRepository.currentUser
+                    .flatMapLatest { user ->
+                        val hostId = user?.hostId
+                        if (hostId == null) flowOf(emptyList()) else radioRepository.showsOf(hostId)
+                    }.flatMapLatest { shows ->
+                        ratingRepository.summaries(shows.map { RatingTarget.Show(it.id) }.toSet()).map { summaries ->
+                            shows.map { show -> ModeratorShowItem(show, summaries[RatingTarget.Show(show.id)] ?: RatingSummary.EMPTY) }
                         }
-                    }
-                }
-                .collect { shows ->
-                    state.update { it.copy(shows = shows) }
-                }
+                    }.collect { shows -> state.update { it.copy(shows = shows) } }
+            }
         }
-    }
 
-    fun onSortChange(sort: ShowSort) {
-        state.update { it.copy(sort = sort) }
+        /** Schaltet zwischen Durchschnitt und Stimmen um. */
+        fun onToggleSort() =
+            state.update {
+                it.copy(sort = if (it.sort == ShowSort.RATING) ShowSort.VOTES else ShowSort.RATING)
+            }
     }
-}

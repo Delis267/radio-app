@@ -45,7 +45,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.iu.radio_app.R
 import com.iu.radio_app.ui.listener.hostprofile.HostProfileRoute
 import com.iu.radio_app.ui.listener.nowplaying.NowPlayingRoute
-import com.iu.radio_app.ui.listener.requestplayed.RequestPlayedRoute
+import com.iu.radio_app.ui.listener.requestupnext.RequestUpNextRoute
 import com.iu.radio_app.ui.listener.show.ShowRoute
 import com.iu.radio_app.ui.listener.songrequest.SongRequestRoute
 import com.iu.radio_app.ui.login.LoginRoute
@@ -114,7 +114,7 @@ private fun MainNavigation(
                     },
             )
             // Über allen Tabs, daher außerhalb von NavDisplay. Nur Hörer:innen wünschen sich Titel
-            if (!isHost) RequestPlayedRoute(modifier = Modifier.align(Alignment.TopCenter))
+            if (!isHost) RequestUpNextRoute(modifier = Modifier.align(Alignment.TopCenter))
         }
     }
 }

@@ -50,10 +50,10 @@ import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroSupportingText
 import com.iu.radio_app.ui.components.HeroTitle
 import com.iu.radio_app.ui.components.SortChip
+import com.iu.radio_app.ui.components.formatAverage
+import com.iu.radio_app.ui.components.formatDate
+import com.iu.radio_app.ui.components.formatTime
 import com.iu.radio_app.ui.theme.RadioappTheme
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.time.Instant
 
 @Composable
@@ -123,7 +123,7 @@ private fun RatingHeader(state: ModeratorProfileUiState) {
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f),
             )
-            HeroSupportingText(pluralStringResource(R.plurals.moderator_profile_votes, summary.count, summary.count))
+            HeroSupportingText(pluralStringResource(R.plurals.rating_votes, summary.count, summary.count))
         }
         Spacer(Modifier.height(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -323,18 +323,6 @@ private fun CommentStars(stars: Int) {
 }
 
 private val BAR_HEIGHT = 14.dp
-
-private fun formatAverage(summary: RatingSummary) = summary.average?.let { String.format(Locale.GERMANY, "%.1f", it) } ?: "–"
-
-// SimpleDateFormat statt java.time, das gibt es erst ab API 26 (minSdk ist 25)
-private fun formatDate(instant: Instant) = format("dd.MM.yyyy", instant)
-
-private fun formatTime(instant: Instant) = format("HH:mm", instant)
-
-private fun format(
-    pattern: String,
-    instant: Instant,
-) = SimpleDateFormat(pattern, Locale.GERMANY).format(Date(instant.toEpochMilliseconds()))
 
 private val previewComments =
     listOf(

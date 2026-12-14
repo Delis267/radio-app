@@ -9,7 +9,7 @@ import com.iu.radio_app.MainDispatcherRule
 import com.iu.radio_app.R
 import com.iu.radio_app.data.radio.SimulatedStation
 import com.iu.radio_app.data.radio.runningStation
-import com.iu.radio_app.data.rating.StubRatingRepository
+import com.iu.radio_app.data.rating.FakeRatingRepository
 import com.iu.radio_app.model.RatingTarget
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -23,7 +23,7 @@ class NowPlayingViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val ratings = StubRatingRepository(samples = emptyList())
+    private val ratings = FakeRatingRepository()
 
     private fun TestScope.createViewModel(): NowPlayingViewModel {
         // Sender auf der Testuhr, beim Start läuft der erste Titel des Katalogs

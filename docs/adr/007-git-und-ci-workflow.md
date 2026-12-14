@@ -5,7 +5,7 @@ PullRequests können erst nach einem Vier-Augen-Prinzip gemerged werde und wenn 
 Ein Git Tag ist der Auslöser für ein Release auf dem Main branch. 
 Ein Release baut das APK und läd es auf GitHub hoch.
 
-![Gitflow](src/gitflow.png)
+![Gitflow](../diagrams/gitflow.png)
 
 # Begründung
 Fehler sollen vor dem Merge auffallen, nicht danach auf `main`.

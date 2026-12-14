@@ -7,7 +7,7 @@ import assertk.assertions.isNull
 import com.iu.radio_app.MainDispatcherRule
 import com.iu.radio_app.R
 import com.iu.radio_app.data.radio.stoppedStation
-import com.iu.radio_app.data.rating.StubRatingRepository
+import com.iu.radio_app.data.rating.FakeRatingRepository
 import com.iu.radio_app.model.RatingTarget
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -22,7 +22,7 @@ class ShowViewModelTest {
 
     // Gestoppter Sender: Beim Programmstart läuft Elises Sendung, und dabei bleibt es
     private val station = stoppedStation()
-    private val ratings = StubRatingRepository(samples = emptyList())
+    private val ratings = FakeRatingRepository()
     private val target = RatingTarget.Show(station.currentShow.value.id)
 
     private lateinit var viewModel: ShowViewModel

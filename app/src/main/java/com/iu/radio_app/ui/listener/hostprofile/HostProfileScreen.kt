@@ -25,19 +25,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import com.iu.radio_app.R
 import com.iu.radio_app.model.Host
 import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroTitle
+import com.iu.radio_app.ui.components.HostPhoto
 import com.iu.radio_app.ui.components.LiveTag
 import com.iu.radio_app.ui.components.MessageSnackbar
 import com.iu.radio_app.ui.components.PrimaryButton
@@ -78,7 +76,7 @@ fun HostProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     val host = state.host ?: return
-    // TODO: Vorname = erstes Wort des Namens, eigenes Feld im Modell, falls das nicht reicht
+    // Vorname = erstes Wort des Namens, reicht für die Moderationen des Senders
     val firstName = host.name.substringBefore(' ')
     if (state.submitted) {
         // Wer bewertet hat, sieht dauerhaft die Dankeskarte, ändern geht nur über „Meinung ändern“
@@ -118,12 +116,9 @@ private fun LiveHeader(
                 }
             }
             // Foto vom Sender. Beim Laden leer, ohne Foto oder bei einem Fehler das Platzhalterbild
-            AsyncImage(
-                model = host.photoUrl,
-                error = painterResource(R.drawable.placeholder_host_photo),
-                fallback = painterResource(R.drawable.placeholder_host_photo),
+            HostPhoto(
+                photoUrl = host.photoUrl,
                 contentDescription = stringResource(R.string.host_photo_description, firstName),
-                contentScale = ContentScale.Crop,
                 modifier =
                     Modifier
                         .align(Alignment.CenterVertically)

@@ -21,11 +21,11 @@ interface SongRequestRepository {
     /** Alle Vorschläge aller Personen, neueste zuerst. Für die Ansicht der Moderation. */
     val allSuggestions: Flow<List<SongSuggestion>>
 
-    /**
-     * Markiert einen Wunsch als gespielt, danach ist er nicht mehr offen. Firestore löscht ihn stattdessen (ADR 011).
-     * Vorerst schreiben beide Implementierungen nur ins Log, siehe TODO dort.
-     */
+    /** Markiert einen Wunsch als gespielt, danach ist er nicht mehr offen. Firestore löscht ihn stattdessen (ADR 011). */
     suspend fun markPlayed(requestId: String)
+
+    /** Löscht einen Vorschlag, z. B. wenn die Moderation ihn weggewischt hat. */
+    suspend fun deleteSuggestion(id: String): Result<Unit>
 
     companion object {
         /** Höchstlänge eines Vorschlags. Dieselbe Grenze prüft `firestore.rules`, bei Änderung beide anpassen. */

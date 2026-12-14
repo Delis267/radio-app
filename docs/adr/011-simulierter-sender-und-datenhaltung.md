@@ -15,7 +15,7 @@ Die App ist eine Companion-App zu einem Sender, den es nicht gibt. Wir trennen d
   Nichts davon wird gespeichert, alle Geräte mit demselben Stand berechnen ohne Absprache dasselbe.
 - Die Reihenfolge legt allein der Sender fest. Wünsche ändern sie nicht.
 - **Firestore enthält nur Daten der App** (ADR 003): `songRequests`, `songSuggestions` und `ratings`.
-  Nur Hörer:innen schreiben, und zwar nur eigene Dokumente. Die Moderation liest nur.
+  Hörer:innen schreiben nur eigene Dokumente. Die Moderation liest und löscht nur Vorschläge.
 - Beide Seiten sind nur über IDs der Senderdaten verknüpft (`trackId`, `showId`, `hostId`).
   Diese IDs ändern sich nie, neue Einträge sind jederzeit möglich.
   Alle Ausgaben einer Sendung teilen sich eine `showId`, bewertet wird also die Sendung als Ganzes, nicht die einzelne Ausgabe.
@@ -24,13 +24,16 @@ Die App ist eine Companion-App zu einem Sender, den es nicht gibt. Wir trennen d
   Er gilt als gespielt, wenn sein Titel laut berechneter Playlist nach dem Zeitpunkt des Wunschs lief.
 - Gespielte Wünsche werden aus Firestore gelöscht. Das übernimmt die App der Person, die sich den Titel gewünscht hat,
   sobald sie das Spielen bemerkt. Kein Client darf fremde Wünsche löschen.
+- Vorschläge, die die Moderation wegwischt, werden aus Firestore gelöscht.
+- Mit Beispieldaten, die nicht verschwinden sollen, testen wir lokal mit den Stubs (`radio.stubs=true`), nicht gegen Firebase.
 - Bekannte Lücke, bewusst hingenommen: Die App bemerkt das Spielen nur, solange sie läuft, und nur am gerade laufenden Titel.
   Ist sie geschlossen, während der Titel läuft, bleibt der Wunsch in Firestore, bis der Titel wieder bei offener App läuft.
   Die Ansichten filtern gespielte Wünsche nicht selbst heraus. Die Moderation sieht solche Wünsche deshalb weiter als offen.
   Bevorzugt wäre ein Backend, das gespielte Wünsche für alle löscht (siehe Alternativen).
 
 # Umsetzung
-Stand heute: Bewertungen, Songwünsche und Vorschläge liegen in Firestore, der Schalter für Benachrichtigungen im Speicher des Geräts (Stub).
+Stand heute: Bewertungen, Songwünsche und Vorschläge liegen in Firestore.
+Der Schalter für Benachrichtigungen und die KI-Zusammenfassungen liegen im Speicher des Geräts.
 
 ```mermaid
 flowchart LR
@@ -45,7 +48,8 @@ flowchart LR
 
     subgraph MEM["Im Speicher des Geräts"]
         direction TB
-        NR["StubNotificationRepository<br/>Meldung bei gespieltem Wunsch"]
+        NR["StubNotificationSettingsRepository<br/>Schalter für Benachrichtigung"]
+        MSR["InMemoryModerationSummaryRepository<br/>letzte Zusammenfassung je Moderation"]
     end
 
     subgraph FB["Firebase-Projekt radio-app-iu"]
@@ -54,17 +58,28 @@ flowchart LR
         RAT[("ratings")]
         SRQ[("songRequests")]
         SUG[("songSuggestions")]
+        AI["Firebase AI Logic<br/>Gemini"]
     end
 
     FRR["FirestoreRatingRepository"]
     FSR["FirestoreSongRequestRepository<br/>Songwünsche, Vorschläge"]
+    W["SongRequestWatcher<br/>kommt als Nächstes, gespielt"]
+    UN["UpNextNotifier<br/>SystemUpNextNotifier"]
+    GEN["SummaryGenerator<br/>GeminiSummaryGenerator<br/>Stub: StubSummaryGenerator"]
 
     VM --> RR
     VM --> FSR
     VM --> NR
     VM --> FRR
+    VM --> MSR
+    VM -- "upcoming" --> W
+    W -- "upNext, nowPlaying" --> RR
+    W -- "offene Wünsche, markPlayed" --> FSR
+    W -- "Schalter" --> NR
+    W -- "App nicht offen" --> UN
+    MSR --> GEN
+    GEN --> AI
     FSR -- "Katalog" --> RR
-    NR -- "gespielte Wünsche" --> FSR
     FRR -- "angemeldete Person" --> AUTH
     FRR --> RAT
     FSR -- "angemeldete Person" --> AUTH
@@ -114,16 +129,20 @@ flowchart LR
   | `createdAt` | Zeitstempel des Servers |
 
   Die feste ID erlaubt je Person höchstens einen offenen Wunsch pro Titel. Die Regeln erlauben nur Anlegen und Löschen, kein Ändern.
-  Gespielte Wünsche löscht die App der wünschenden Person (`markPlayed`).
-  Vorerst ist das aus, `markPlayed` schreibt in beiden Betriebsarten nur ins Log: Bei so wenigen Testdaten würde sich die Liste
-  der Moderation dauernd leeren. Bis es aktiv ist, bleiben gespielte Wünsche offen, die Meldung „kommt als Nächstes“ kommt
-  bei jeder Runde des Senders wieder, und dieselbe Person kann sich den Titel nicht erneut wünschen.
-- `songSuggestions/{automatische ID}` mit `userId`, `text` (1 bis 80 Zeichen) und `createdAt`. Nur Anlegen, kein Ändern oder Löschen.
+  Gespielte Wünsche löscht die App der wünschenden Person mit `SongRequestRepository.markPlayed`,
+  ausgelöst vom `SongRequestWatcher`, sobald der Titel läuft. Im Stub wird der Wunsch stattdessen im Speicher als `PLAYED` markiert.
+- `songSuggestions/{automatische ID}` mit `userId`, `text` (1 bis 80 Zeichen) und `createdAt`.
+  Hörer:innen legen an, die Moderation löscht (`deleteSuggestion`), Ändern ist gesperrt.
+- Wischt die Moderation einen Vorschlag weg, blendet die UI ihn sofort aus und bietet in der Snackbar „Rückgängig“ an.
+  Gelöscht wird erst, wenn die Snackbar ohne Rückgängig schließt. Schlägt das Löschen fehl, erscheint der Vorschlag wieder,
+  und die Snackbar bietet „Erneut versuchen“ an.
 
 **Betriebsarten** (ADR 003)
 - Anmeldung, Bewertungen, Songwünsche und Vorschläge kommen standardmäßig aus Firebase, mit `radio.stubs=true` aus den Stubs.
   Der Stub kennt `demo@radio.app` (Hörer:in) und `elise@radio-app.test` (Moderation), beide mit Passwort `demo123`.
 - Der Schalter für Benachrichtigungen liegt in beiden Betriebsarten in einem Stub im Speicher.
+- Zusammenfassungen erzeugt standardmäßig Gemini über Firebase AI Logic (`GeminiSummaryGenerator`), mit `radio.stubs=true` der `StubSummaryGenerator`.
+  Die letzte Zusammenfassung je Moderation hält `ModerationSummaryRepository` in beiden Betriebsarten nur im Speicher.
 
 **Songwünsche und Benachrichtigung**
 - Die Repositories für Songwünsche speichern nur. Den Ablauf übernimmt `SongRequestWatcher`, egal wo die Wünsche liegen:
@@ -131,7 +150,7 @@ flowchart LR
     damit man das Radio einschalten kann. Bei offener App als Banner, sonst über den Out-Port `UpNextNotifier`
     als System-Benachrichtigung, wenn eingeschaltet (`NotificationSettingsRepository`).
     Kommt der Titel schon direkt als Nächstes, erscheint die Meldung sofort nach dem Wünschen.
-  - Läuft der Titel, markiert er den Wunsch als gespielt (vorerst nur Log, siehe oben). Die Regel dafür steht in `SongRequest.isFulfilledBy`.
+  - Läuft der Titel, markiert er den Wunsch als gespielt (`markPlayed`, in Firestore gelöscht). Die Regel dafür steht in `SongRequest.isFulfilledBy`.
 - Kein Push über Firebase Cloud Messaging: Senden bräuchte Cloud Functions (Blaze-Tarif) oder einen Service-Account-Schlüssel,
   und nur die App kennt den Ablauf. Die Meldung kommt deshalb nur, solange der Prozess der App lebt.
 - Ausblick mit einem echten Sender: Der Watcher funktioniert weiter, solange die App läuft, er hängt nur an `RadioRepository`.
@@ -152,6 +171,8 @@ Weil niemand den Ablauf schreibt, brauchen wir weder Cloud Functions, die es nur
 noch ein Skript, das neben der App laufen muss.
 Durch das Löschen bleiben in Firestore nur offene Wünsche, solange die App der wünschenden Person beim Spielen läuft,
 und eine Meldung „Wunsch gespielt“ kommt höchstens einmal.
+Gelöschte Vorschläge halten die Liste der Moderation kurz. „Rückgängig“ fängt versehentliches Wischen ab, ohne Bestätigungsdialog.
+Weil Löschen in Firestore endgültig ist, testen wir mit Beispieldaten im Stub.
 Die Lücke bei geschlossener App nehmen wir hin: Es ist ein Studienprojekt ohne Budget, ein Backend mit Blaze-Tarif
 oder dauerhaftem Betrieb kommt dafür nicht in Frage.
 Der berechnete Ablauf ist in Tests mit fester Uhr vorhersagbar (ADR 006).
@@ -172,6 +193,8 @@ Der berechnete Ablauf ist in Tests mit fester Uhr vorhersagbar (ADR 006).
 - Ein Backend, das gespielte Wünsche für alle löscht (Cloud Function per Zeitplan oder Skript mit Admin SDK).
   Die Liste stimmt immer, aber es braucht den Blaze-Tarif oder einen Service-Account-Schlüssel und einen dauerhaften Betrieb.
   Mit Budget wäre das die bevorzugte Lösung.
+- Vorschläge nicht löschen, sondern als erledigt markieren. Nichts geht verloren, aber die Regeln müssten der Moderation
+  das Ändern fremder Dokumente erlauben, und die Sammlung wächst ohne Ende.
 - Simulator mit eigenem Takt ab App-Start (wie bisher `StubRadio`).
   Einfach, aber jedes Gerät zeigt einen anderen Titel, und ob ein Wunsch gespielt wurde, hinge vom Gerät ab.
 - Sendungen zu festen Tageszeiten statt im Wechsel nach jeder Playlist. Realistischer, aber braucht eine Zeitzone

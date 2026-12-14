@@ -1,4 +1,3 @@
-
 package com.iu.radio_app.ui.listener.show
 
 import androidx.lifecycle.ViewModel
@@ -17,83 +16,56 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Laufende Sendung mit Playlist und eigener Bewertung. Wechselt die Sendung, beginnt alles leer. */
 @HiltViewModel
-class ShowViewModel @Inject constructor(
-    radioRepository: RadioRepository,
-    private val ratingRepository: RatingRepository,
-) : ViewModel() {
+class ShowViewModel
+    @Inject
+    constructor(
+        radioRepository: RadioRepository,
+        private val ratingRepository: RatingRepository,
+    ) : ViewModel() {
+        private val state = MutableStateFlow(ShowUiState())
+        val uiState: StateFlow<ShowUiState> = state.asStateFlow()
 
-    private val state = MutableStateFlow(ShowUiState())
-    val uiState: StateFlow<ShowUiState> = state.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            radioRepository.currentShow.collectLatest { show ->
-                state.update {
-                    it.copy(
-                        show = show,
-                        playlist = emptyList(),
-                        rating = null,
-                    )
-                }
-
-                if (show != null) {
+        init {
+            viewModelScope.launch {
+                radioRepository.currentShow.collectLatest { show ->
+                    state.update { it.copy(show = show, playlist = emptyList(), rating = null) }
+                    if (show == null) return@collectLatest
                     coroutineScope {
                         launch {
-                            radioRepository.playlist(show.id).collect { playlist ->
-                                state.update { it.copy(playlist = playlist) }
-                            }
+                            radioRepository.playlist(show.id).collect { playlist -> state.update { it.copy(playlist = playlist) } }
                         }
-
                         launch {
-                            ratingRepository
-                                .myRating(RatingTarget.Show(show.id))
-                                .collect { savedRating ->
-                                    state.update {
-                                        it.copy(rating = savedRating?.stars)
-                                    }
-                                }
+                            ratingRepository.myRating(RatingTarget.Show(show.id)).collect { saved ->
+                                state.update { it.copy(rating = saved?.stars) }
+                            }
                         }
                     }
                 }
             }
         }
-    }
 
-    fun onRate(stars: Int) {
-        if (stars in 1..5 && !state.value.sending) {
-            state.update { it.copy(rating = stars) }
+        /** Wählt Sterne, nicht während gespeichert wird. */
+        fun onRate(stars: Int) {
+            if (stars in 1..5 && !state.value.sending) state.update { it.copy(rating = stars) }
         }
-    }
 
-    fun submitRating() {
-        val current = state.value
-        if (current.sending) return
-
-        val show = current.show ?: return
-        val stars = current.rating ?: return
-
-        state.update { it.copy(sending = true) }
-
-        viewModelScope.launch {
-            ratingRepository
-                .rate(RatingTarget.Show(show.id), stars)
-                .onSuccess {
-                    state.update {
-                        it.copy(message = R.string.show_rating_saved)
-                    }
-                }
-                .onFailure {
-                    state.update {
-                        it.copy(message = R.string.show_rating_failed)
-                    }
-                }
-
-            state.update { it.copy(sending = false) }
+        /** Speichert die gewählten Sterne für die laufende Sendung. Eine erneute Bewertung ersetzt die vorige. */
+        fun submitRating() {
+            val current = state.value
+            if (!current.canSubmit) return
+            val show = current.show ?: return
+            val stars = current.rating ?: return
+            state.update { it.copy(sending = true) }
+            viewModelScope.launch {
+                val message =
+                    ratingRepository
+                        .rate(RatingTarget.Show(show.id), stars)
+                        .fold(onSuccess = { R.string.show_rating_saved }, onFailure = { R.string.show_rating_failed })
+                state.update { it.copy(sending = false, message = message) }
+            }
         }
-    }
 
-    fun onMessageShown() {
-        state.update { it.copy(message = null) }
+        fun onMessageShown() = state.update { it.copy(message = null) }
     }
-}

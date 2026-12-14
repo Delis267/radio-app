@@ -166,6 +166,6 @@ class SongRequestViewModelTest {
             advanceUntilIdle()
 
             assertThat(notifications.notifyWhenRequestUpNext.first()).isTrue()
-            assertThat(state.notifyWhenPlayed).isTrue()
+            assertThat(state.notifyWhenUpNext).isTrue()
         }
 }

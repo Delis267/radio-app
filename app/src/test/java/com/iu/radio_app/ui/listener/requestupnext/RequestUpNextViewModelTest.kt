@@ -1,4 +1,4 @@
-package com.iu.radio_app.ui.listener.requestplayed
+package com.iu.radio_app.ui.listener.requestupnext
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -17,18 +17,18 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 
-class RequestPlayedViewModelTest {
+class RequestUpNextViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
     private val wished = SimulatedStation.CATALOG[2]
 
     /** Erster Titel läuft, [wished] ist gewünscht und kommt nach einem Intervall als Nächstes. */
-    private suspend fun TestScope.wishThirdTrack(): RequestPlayedViewModel {
+    private suspend fun TestScope.wishThirdTrack(): RequestUpNextViewModel {
         val radio = runningStation()
         val songRequests = StubSongRequestRepository(radio, testClock(testScheduler))
         val watcher = SongRequestWatcher(radio, songRequests, StubNotificationSettingsRepository(), {}, backgroundScope) { true }
-        val viewModel = RequestPlayedViewModel(watcher)
+        val viewModel = RequestUpNextViewModel(watcher)
         runCurrent()
         songRequests.request(wished.id).getOrThrow()
         return viewModel
@@ -44,7 +44,7 @@ class RequestPlayedViewModelTest {
             runCurrent()
             assertThat(viewModel.uiState.value.track).isEqualTo(wished)
 
-            advanceTimeBy(RequestPlayedViewModel.VISIBLE_DURATION)
+            advanceTimeBy(RequestUpNextViewModel.VISIBLE_DURATION)
             runCurrent()
             assertThat(viewModel.uiState.value.track).isNull()
         }

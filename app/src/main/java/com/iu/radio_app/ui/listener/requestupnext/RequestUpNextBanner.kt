@@ -1,4 +1,4 @@
-package com.iu.radio_app.ui.listener.requestplayed
+package com.iu.radio_app.ui.listener.requestupnext
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -22,18 +22,18 @@ import com.iu.radio_app.ui.components.InAppBanner
 
 /** Verbindet den Banner „Dein Songwunsch kommt als Nächstes“ mit dem ViewModel. Liegt über allen Tabs. */
 @Composable
-fun RequestPlayedRoute(
+fun RequestUpNextRoute(
     modifier: Modifier = Modifier,
-    viewModel: RequestPlayedViewModel = hiltViewModel(),
+    viewModel: RequestUpNextViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    RequestPlayedBanner(state = state, onDismiss = viewModel::onDismiss, modifier = modifier)
+    RequestUpNextBanner(state = state, onDismiss = viewModel::onDismiss, modifier = modifier)
 }
 
-/** Zustandslos: schiebt den Banner von oben herein, solange [RequestPlayedUiState.track] gesetzt ist. */
+/** Zustandslos: schiebt den Banner von oben herein, solange [RequestUpNextUiState.track] gesetzt ist. */
 @Composable
-fun RequestPlayedBanner(
-    state: RequestPlayedUiState,
+fun RequestUpNextBanner(
+    state: RequestUpNextUiState,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

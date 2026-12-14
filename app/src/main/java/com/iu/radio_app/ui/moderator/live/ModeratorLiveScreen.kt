@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -24,7 +23,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -33,7 +31,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import com.iu.radio_app.R
 import com.iu.radio_app.model.Host
 import com.iu.radio_app.model.RatingSummary
@@ -41,14 +38,15 @@ import com.iu.radio_app.model.RequestedTrack
 import com.iu.radio_app.model.Show
 import com.iu.radio_app.model.Track
 import com.iu.radio_app.ui.components.HeroContainer
+import com.iu.radio_app.ui.components.HeroSupportingText
 import com.iu.radio_app.ui.components.HeroTitle
+import com.iu.radio_app.ui.components.HostPhoto
 import com.iu.radio_app.ui.components.LiveTag
 import com.iu.radio_app.ui.components.OutlinedSection
-import com.iu.radio_app.ui.components.TrackRow
+import com.iu.radio_app.ui.components.RequestedTrackRow
+import com.iu.radio_app.ui.components.formatAverage
+import com.iu.radio_app.ui.components.formatHour
 import com.iu.radio_app.ui.theme.RadioappTheme
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.time.Instant
 
 /** Verbindet den Live-Bildschirm der Moderator:in mit dem ViewModel. */
@@ -61,7 +59,7 @@ fun ModeratorLiveRoute(
     ModeratorLiveScreen(state = state, modifier = modifier)
 }
 
-/** Zustandslos: zeigt den Zustand der Moderations-Liveansicht an (Figma `Moderator_01_Live`). */
+/** Zustandslos: laufende Sendung, eigene Bewertungen und häufigste Songwünsche (Figma `Moderator_01_Live`). */
 @Composable
 fun ModeratorLiveScreen(
     state: ModeratorLiveUiState,
@@ -114,31 +112,26 @@ private fun LiveShowHeader(show: Show?) {
                     Spacer(Modifier.height(12.dp))
                     HeroTitle(title = show.title, showLine = true)
                     Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = formatShowHours(show.startsAt, show.endsAt),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.inverseOnSurface,
+                    HeroSupportingText(
+                        stringResource(R.string.moderator_live_show_hours, formatHour(show.startsAt), formatHour(show.endsAt)),
                     )
                 }
 
-                AsyncImage(
-                    model = show.host.photoUrl,
+                HostPhoto(
+                    photoUrl = show.host.photoUrl,
                     contentDescription = stringResource(R.string.host_photo_description, show.host.name),
-                    error = painterResource(R.drawable.placeholder_host_photo),
-                    fallback = painterResource(R.drawable.placeholder_host_photo),
-                    contentScale = ContentScale.Crop,
                     modifier =
                         Modifier
                             .padding(top = 8.dp)
-                            .width(128.dp)
-                            .height(145.dp)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .size(width = 128.dp, height = 145.dp)
+                            .clip(MaterialTheme.shapes.medium),
                 )
             }
         }
     }
 }
 
+/** Eigene Bewertungen der angemeldeten Person, unabhängig davon, wer gerade moderiert. */
 @Composable
 private fun RatingsSection(state: ModeratorLiveUiState) {
     Text(
@@ -150,19 +143,14 @@ private fun RatingsSection(state: ModeratorLiveUiState) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        val showVotes = state.showRatingSummary?.count ?: 0
         RatingCard(
-            title = stringResource(R.string.moderator_live_playlist_rating),
-            summary = state.showRatingSummary,
-            votesCount = showVotes,
+            title = stringResource(R.string.moderator_live_shows_rating),
+            summary = state.showsRatingSummary,
             modifier = Modifier.weight(1f),
         )
-
-        val hostVotes = state.hostRatingSummary?.count ?: 0
         RatingCard(
             title = stringResource(R.string.moderator_live_moderation_rating),
             summary = state.hostRatingSummary,
-            votesCount = hostVotes,
             modifier = Modifier.weight(1f),
         )
     }
@@ -171,8 +159,7 @@ private fun RatingsSection(state: ModeratorLiveUiState) {
 @Composable
 private fun RatingCard(
     title: String,
-    summary: RatingSummary?,
-    votesCount: Int,
+    summary: RatingSummary,
     modifier: Modifier = Modifier,
 ) {
     OutlinedSection(modifier = modifier) {
@@ -194,9 +181,8 @@ private fun RatingCard(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = formatRating(summary),
+                    text = formatAverage(summary),
                     style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
@@ -207,7 +193,7 @@ private fun RatingCard(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                text = pluralStringResource(R.plurals.moderator_profile_votes, votesCount, votesCount),
+                text = pluralStringResource(R.plurals.rating_votes, summary.count, summary.count),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -232,39 +218,11 @@ private fun TopRequestsSection(topRequests: List<RequestedTrack>) {
         topRequests.forEachIndexed { index, requested ->
             key(requested.track.id) {
                 if (index > 0) HorizontalDivider()
-                TrackRow(
-                    track = requested.track,
-                    rank = index + 1,
-                    modifier = Modifier.padding(vertical = 14.dp),
-                ) {
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = requested.requestCount.toString(),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = pluralStringResource(R.plurals.moderator_requests_count, requested.requestCount),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                RequestedTrackRow(requested, rank = index + 1)
             }
         }
     }
 }
-
-private fun formatShowHours(
-    startsAt: Instant,
-    endsAt: Instant,
-): String {
-    val start = SimpleDateFormat("H", Locale.GERMANY).format(Date(startsAt.toEpochMilliseconds()))
-    val end = SimpleDateFormat("H", Locale.GERMANY).format(Date(endsAt.toEpochMilliseconds()))
-    return "$start - $end Uhr"
-}
-
-private fun formatRating(summary: RatingSummary?): String = summary?.average?.let { String.format(Locale.GERMANY, "%.1f", it) } ?: "–"
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable
@@ -289,7 +247,7 @@ private fun ModeratorLiveScreenPreview() {
             state =
                 ModeratorLiveUiState(
                     show = sampleShow,
-                    showRatingSummary = RatingSummary(mapOf(4 to 20, 5 to 7)),
+                    showsRatingSummary = RatingSummary(mapOf(4 to 20, 5 to 7)),
                     hostRatingSummary = RatingSummary(mapOf(5 to 89)),
                     topRequests = sampleRequests,
                 ),
