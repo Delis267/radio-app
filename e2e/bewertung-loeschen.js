@@ -1,8 +1,9 @@
 // Löscht die Testbewertungen der Hörerin für Elise und Tom aus Firestore, mit den Rechten dieses Kontos (firestore.rules).
-// Löscht nur Bewertungen, die der E2E-Test selbst angelegt hat. Ohne API-Key (Stubs) gibt es nichts zu löschen.
+// Löscht nur Bewertungen, die der E2E-Test selbst angelegt hat.
 const apiKey = typeof MAESTRO_FIREBASE_API_KEY === 'undefined' ? '' : MAESTRO_FIREBASE_API_KEY
+if (!apiKey) throw new Error('Kein API-Key für Firebase. Bitte über e2e/happy-path.sh starten.')
 
-if (apiKey) {
+{
   const login = http.post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + apiKey, {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: MAESTRO_HOERER_EMAIL, password: MAESTRO_HOERER_PASSWORT, returnSecureToken: true }),
