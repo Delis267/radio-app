@@ -8,6 +8,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import androidx.lifecycle.ViewModelStore
 import com.iu.radio_app.MainDispatcherRule
 import com.iu.radio_app.R
 import com.iu.radio_app.data.songrequest.FakeSongRequestRepository
@@ -129,6 +130,19 @@ class ModeratorRequestsViewModelTest {
         viewModel.onRemovalConfirmed()
         assertThat(songRequests.deleted).containsExactly("s1")
         assertThat(viewModel.uiState.value.visibleSuggestions.map { it.id }).containsExactly("s2")
+    }
+
+    @Test
+    fun `Verlassen des Screens loescht den weggewischten Vorschlag, auch wenn das ViewModel schon beendet ist`() {
+        songRequests.suggestions.value = listOf(suggestion("s1"))
+        val store = ViewModelStore()
+        val viewModel = viewModel().also { store.put("requests", it) }
+        viewModel.onRemoveSuggestion("s1")
+
+        store.clear()
+        viewModel.onRemovalConfirmed()
+
+        assertThat(songRequests.deleted).containsExactly("s1")
     }
 
     @Test

@@ -6,7 +6,7 @@ import com.iu.radio_app.model.Track
 
 data class SongRequestUiState(
     val query: String = "",
-    /** Treffer zur aktuellen Suche, `null` ohne Suche oder solange die Suche läuft. */
+    /** Treffer der Suche, `null` bis zum ersten Ergebnis. Während eine neue Suche läuft, bleiben die alten Treffer stehen. */
     val searchResults: List<Track>? = null,
     val openRequests: List<SongRequest> = emptyList(),
     val suggestion: String = "",

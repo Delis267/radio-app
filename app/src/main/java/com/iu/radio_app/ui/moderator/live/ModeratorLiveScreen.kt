@@ -92,7 +92,7 @@ fun ModeratorLiveScreen(
 @Composable
 private fun LiveShowHeader(show: Show?) {
     HeroContainer {
-        LiveTag(text = stringResource(R.string.now_playing_live_tag))
+        LiveTag(text = stringResource(R.string.moderator_live_tag))
         Spacer(Modifier.height(12.dp))
         if (show == null) {
             HeroTitle(title = stringResource(R.string.moderator_live_no_show), showLine = true)
@@ -108,7 +108,7 @@ private fun LiveShowHeader(show: Show?) {
                 HeroTitle(title = show.title, showLine = true)
                 Spacer(Modifier.height(14.dp))
                 HeroSupportingText(
-                    stringResource(R.string.show_time_range, formatTime(show.startsAt), formatTime(show.endsAt)),
+                    stringResource(R.string.time_range, formatTime(show.startsAt), formatTime(show.endsAt)),
                 )
             }
             HostPhoto(
@@ -199,7 +199,7 @@ private fun TopRequestsSection(topRequests: List<RequestedTrack>) {
     Spacer(Modifier.height(16.dp))
     if (topRequests.isEmpty()) {
         Text(
-            text = stringResource(R.string.moderator_requests_empty),
+            text = stringResource(R.string.moderator_live_no_requests),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(vertical = 12.dp),
         )
@@ -242,4 +242,10 @@ private fun ModeratorLiveScreenPreview() {
                 ),
         )
     }
+}
+
+@Preview(showBackground = true, heightDp = 700)
+@Composable
+private fun ModeratorLiveScreenNoShowPreview() {
+    RadioappTheme { ModeratorLiveScreen(state = ModeratorLiveUiState()) }
 }

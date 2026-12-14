@@ -179,7 +179,7 @@ private fun SongRatingSection(
                 PrimaryButton(
                     text = stringResource(R.string.now_playing_rate_submit),
                     onClick = onSubmitRating,
-                    enabled = state.rating != null && state.playedTrack != null,
+                    enabled = state.canSubmit,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

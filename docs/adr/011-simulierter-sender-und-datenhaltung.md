@@ -3,8 +3,8 @@ Die App ist eine Companion-App zu einem Sender, den es nicht gibt. Wir trennen d
 (Stand der Umsetzung siehe unten):
 
 - **Senderdaten stehen fest im Code**, im simulierten Sender unter `data/radio`:
-  Sendeplan aus Sendungen mit Moderation (`Show`, `Host`) und je einer eigenen Playlist (`Track`),
-  dazu Startzeitpunkt und Takt (eine Minute je Titel). Jeder Titel gehört zu genau einer Sendung, der Katalog sind alle Titel zusammen.
+  Sendeplan aus Sendungen mit Moderation (`Show`, `Host`) und je einer Playlist (`Track`),
+  dazu Startzeitpunkt und Takt (eine Minute je Titel). Ein Titel kann in mehreren Sendungen laufen, der Katalog sind alle Titel, jeder einmal.
   Die App liest sie nur, so wie sie es bei einem echten Sendesystem über dessen Schnittstelle täte.
 - **Alles, was vom Sender kommt, liefert `RadioRepository`** in `data/radio`: Programm, „Jetzt läuft“, Playlists und Katalog samt Suche.
   Die Songsuche gehört damit zum Sender, nicht zu den Songwünschen, die nur Daten der App sind.
@@ -94,12 +94,13 @@ flowchart LR
 - Jede Moderation (`Host`) hat eine E-Mail, z. B. `elise@radio-app.test`. Wer sich damit anmeldet, ist diese Moderation
   und sieht die Tabs der Moderation, alle anderen sind Hörer:innen. Eine neue Moderation ist ein Commit plus ein Konto in der Console.
 - `SimulatedStation` ist die einzige Implementierung, in beiden Betriebsarten. Sie läuft im `@ApplicationScope`.
-- Startzeitpunkt ist der 1. Januar 2026, 00:00 UTC. Zwei Sendungen mit je fünf Titeln wechseln sich ab.
+- Startzeitpunkt ist der 1. Januar 2026, 00:00 UTC. Drei Sendungen laufen nacheinander: „Sendung mit Elise“ und „Sendung mit Tom“
+  mit je fünf eigenen Titeln, danach „Sunday Blues“ (Elise) mit sieben Titeln aus den beiden anderen. Der Katalog hat zehn Titel.
 - Bilder gehören zu den Senderdaten und liegen in `app/src/main/assets`: Fotos unter `hosts/{hostId}.png`,
   Cover unter `covers/{trackId}.jpg`. Der Sender liefert sie als URL (`file:///android_asset/…`) in `Host.photoUrl`
   und `Track.coverUrl`, die UI lädt sie mit Coil. Ein echter Sender würde normale URLs liefern.
   Solange ein Bild lädt, bleibt die Fläche leer. Fehlt es, zeigt die UI einen Platzhalter.
-  Die Fotos sind vorerst Kopien des Platzhalterbilds, Cover gibt es noch keine.
+  Alle zehn Titel haben ein Cover. Toms Foto ist echt, Elises ist vorerst eine Kopie des Platzhalterbilds.
 
 **Firestore** (Projekt `radio-app-iu`)
 - Alle melden sich mit E-Mail und Passwort an (`FirebaseAuthRepository`), Konten gibt es nur über die Firebase Console.

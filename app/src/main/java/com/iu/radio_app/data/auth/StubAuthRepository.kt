@@ -45,16 +45,19 @@ class StubAuthRepository
 
         companion object {
             const val DEMO_PASSWORD = "demo123"
-            private val DEMO_ACCOUNTS = setOf(
-                "demo@radio.app", //hoerer
-                SimulatedStation.ELISE.email, //moderator
-                SimulatedStation.TOM.email)
+            private const val LISTENER_EMAIL = "demo@radio.app"
+
+            /** Eine Hörerin und die beiden Moderationen des Senders. */
+            private val DEMO_ACCOUNTS = setOf(LISTENER_EMAIL, SimulatedStation.ELISE.email, SimulatedStation.TOM.email)
+
+            /** Kurze Namen statt E-Mail für schnelle Tests: „hoerer“ ist die Hörerin, „moderator“ ist Elise. */
             const val LISTENER_SHORTCUT = "hoerer"
             const val HOST_SHORTCUT = "moderator"
-            private val SHORTCUTS = mapOf(
-                LISTENER_SHORTCUT to "demo@radio.app",
-                HOST_SHORTCUT to SimulatedStation.ELISE.email
-            )
+            private val SHORTCUTS =
+                mapOf(
+                    LISTENER_SHORTCUT to LISTENER_EMAIL,
+                    HOST_SHORTCUT to SimulatedStation.ELISE.email,
+                )
             private const val SIMULATED_LATENCY_MS = 500L
         }
     }

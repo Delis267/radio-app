@@ -92,5 +92,4 @@ internal object RatingDocument {
             createdAt = createdAt ?: return null,
         )
     }
-
 }

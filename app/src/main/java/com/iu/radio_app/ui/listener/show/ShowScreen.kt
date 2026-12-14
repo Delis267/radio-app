@@ -1,4 +1,3 @@
-
 package com.iu.radio_app.ui.listener.show
 
 import androidx.compose.foundation.background
@@ -130,7 +129,7 @@ private fun ShowHeader(
                 if (show != null) {
                     Spacer(Modifier.height(14.dp))
                     Text(
-                        stringResource(R.string.show_time_range, formatTime(show.startsAt), formatTime(show.endsAt)),
+                        stringResource(R.string.time_range, formatTime(show.startsAt), formatTime(show.endsAt)),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

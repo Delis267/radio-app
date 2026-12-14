@@ -388,7 +388,6 @@ private fun SuggestionCard(
     }
 }
 
-
 private val previewTracks =
     listOf(
         Track("1", "Erster Titel", "John Doe", null, null, null),

@@ -13,8 +13,10 @@ import com.iu.radio_app.MainDispatcherRule
 import com.iu.radio_app.R
 import com.iu.radio_app.data.notification.StubNotificationSettingsRepository
 import com.iu.radio_app.data.radio.stoppedStation
+import com.iu.radio_app.data.songrequest.FakeSongRequestRepository
 import com.iu.radio_app.data.songrequest.SongRequestRepository
 import com.iu.radio_app.data.songrequest.StubSongRequestRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -168,4 +170,58 @@ class SongRequestViewModelTest {
             assertThat(notifications.notifyWhenRequestUpNext.first()).isTrue()
             assertThat(state.notifyWhenUpNext).isTrue()
         }
+
+    /** Mit Fake statt Stub, damit Speichern scheitern oder warten kann. */
+    private val fake = FakeSongRequestRepository()
+
+    private fun fakeViewModel() = SongRequestViewModel(station, fake, notifications)
+
+    @Test
+    fun `scheitert der Wunsch, kommt die allgemeine Fehlermeldung`() {
+        fake.fail = true
+        val viewModel = fakeViewModel()
+
+        viewModel.onRequest(station.catalog[0])
+
+        assertThat(viewModel.uiState.value.message).isEqualTo(R.string.song_request_failed)
+        assertThat(viewModel.uiState.value.submittedTrack).isNull()
+    }
+
+    @Test
+    fun `doppeltes Tippen auf einen Treffer schickt den Wunsch nur einmal`() {
+        fake.pending = CompletableDeferred()
+        val viewModel = fakeViewModel()
+
+        viewModel.onRequest(station.catalog[0])
+        viewModel.onRequest(station.catalog[0])
+        fake.pending?.complete(Unit)
+
+        assertThat(fake.requested).containsExactly(station.catalog[0].id)
+        assertThat(viewModel.uiState.value.message).isNull()
+    }
+
+    @Test
+    fun `scheitert der Vorschlag, bleibt der Text stehen und die Fehlermeldung kommt`() {
+        fake.fail = true
+        val viewModel = fakeViewModel()
+        viewModel.onSuggestionChange("Nena, Leuchtturm")
+
+        viewModel.submitSuggestion()
+
+        assertThat(viewModel.uiState.value.message).isEqualTo(R.string.song_request_suggestion_failed)
+        assertThat(viewModel.uiState.value.suggestion).isEqualTo("Nena, Leuchtturm")
+    }
+
+    @Test
+    fun `doppeltes Tippen auf Vorschlag einreichen legt ihn nur einmal an`() {
+        fake.pending = CompletableDeferred()
+        val viewModel = fakeViewModel()
+        viewModel.onSuggestionChange("Nena, Leuchtturm")
+
+        viewModel.submitSuggestion()
+        viewModel.submitSuggestion()
+        fake.pending?.complete(Unit)
+
+        assertThat(fake.suggested).containsExactly("Nena, Leuchtturm")
+    }
 }

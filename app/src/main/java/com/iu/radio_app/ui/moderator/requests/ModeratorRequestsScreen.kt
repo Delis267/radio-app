@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -58,6 +59,9 @@ fun ModeratorRequestsRoute(
     viewModel: ModeratorRequestsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Wer den Screen verlässt, solange „Rückgängig“ noch angeboten wird, hat sich gegen Rückgängig entschieden.
+    // Ohne das würde der Vorschlag nie gelöscht, weil die Snackbar dann weder zugeht noch angetippt wird.
+    DisposableEffect(viewModel) { onDispose { viewModel.onRemovalConfirmed() } }
     val deleteFailed = state.failedSuggestionId != null
     MessageSnackbar(
         state.message,

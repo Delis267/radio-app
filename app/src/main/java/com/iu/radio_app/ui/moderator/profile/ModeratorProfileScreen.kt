@@ -161,7 +161,7 @@ private fun ShareBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    Box(modifier.height(BAR_HEIGHT).background(colors.inverseOnSurface.copy(alpha = 0.25f), CircleShape)) {
+    Box(modifier.height(BAR_HEIGHT).background(colors.inverseOnSurface.copy(alpha = BAR_TRACK_ALPHA), CircleShape)) {
         if (fraction > 0f) {
             Box(
                 Modifier
@@ -318,6 +318,9 @@ private fun CommentStars(stars: Int) {
 }
 
 private val BAR_HEIGHT = 14.dp
+
+/** Deckkraft des leeren Balkens, Weiß auf dem dunklen Kopfbereich. */
+private const val BAR_TRACK_ALPHA = 0.25f
 
 private val previewComments =
     listOf(

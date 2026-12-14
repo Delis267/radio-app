@@ -3,12 +3,16 @@ package com.iu.radio_app.ui.listener.show
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import com.iu.radio_app.MainDispatcherRule
 import com.iu.radio_app.R
+import com.iu.radio_app.data.radio.FakeRadioRepository
 import com.iu.radio_app.data.radio.stoppedStation
 import com.iu.radio_app.data.rating.FakeRatingRepository
 import com.iu.radio_app.model.RatingTarget
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -76,4 +80,42 @@ class ShowViewModelTest {
 
         assertThat(viewModel.uiState.value.message).isNull()
     }
+
+    @Test
+    fun `scheitert das Speichern, kommt die Fehlermeldung und Absenden geht wieder`() {
+        ratings.fail = true
+        viewModel.onRate(4)
+
+        viewModel.submitRating()
+
+        assertThat(viewModel.uiState.value.message).isEqualTo(R.string.show_rating_failed)
+        assertThat(viewModel.uiState.value.canSubmit).isTrue()
+    }
+
+    @Test
+    fun `waehrend gespeichert wird, ist Absenden gesperrt`() {
+        ratings.pending = CompletableDeferred()
+        viewModel.onRate(4)
+
+        viewModel.submitRating()
+        viewModel.submitRating()
+
+        assertThat(viewModel.uiState.value.canSubmit).isFalse()
+        ratings.pending?.complete(Unit)
+        assertThat(ratings.calls).isEqualTo(1)
+    }
+
+    @Test
+    fun `wechselt die Sendung, beginnen Playlist und Bewertung leer`() {
+        val radio = FakeRadioRepository()
+        val other = radio.current.value!!.copy(id = "andere-sendung")
+        val viewModel = ShowViewModel(radio, ratings)
+        viewModel.onRate(4)
+
+        radio.current.value = other
+
+        assertThat(viewModel.uiState.value.show).isEqualTo(other)
+        assertThat(viewModel.uiState.value.rating).isNull()
+    }
 }
+

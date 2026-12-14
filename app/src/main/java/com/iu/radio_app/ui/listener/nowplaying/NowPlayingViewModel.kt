@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Laufender Titel mit eigener Bewertung. Wechselt der Titel, beginnt die Bewertung leer. */
 @HiltViewModel
 class NowPlayingViewModel
     @Inject
@@ -28,36 +29,36 @@ class NowPlayingViewModel
         init {
             viewModelScope.launch {
                 radioRepository.nowPlaying.collectLatest { played ->
-                    val track = played?.track
-                    if (track == null) {
-                        state.update { it.copy(playedTrack = null, rating = null) }
-                    } else {
-                        ratingRepository.myRating(RatingTarget.Song(track.id)).collect { myRating ->
-                            state.update { it.copy(playedTrack = played, rating = myRating?.stars) }
-                        }
+                    // Sofort den neuen Titel zeigen, sonst bliebe bis zur gespeicherten Bewertung der alte stehen
+                    state.update { it.copy(playedTrack = played, rating = null) }
+                    val track = played?.track ?: return@collectLatest
+                    ratingRepository.myRating(RatingTarget.Song(track.id)).collect { myRating ->
+                        state.update { it.copy(rating = myRating?.stars) }
                     }
                 }
             }
         }
 
-        /** Sternauswahl anpassen (wird erst beim Klick auf „Song bewerten“ gespeichert). */
+        /** Sternauswahl anpassen, gespeichert wird erst mit „Song bewerten“. Nicht während gespeichert wird. */
         fun onRate(stars: Int) {
-            state.update { it.copy(rating = stars) }
+            if (stars in 1..5 && !state.value.sending) state.update { it.copy(rating = stars) }
         }
 
-        /** Speichert die Bewertung des aktuellen Titels. */
+        /** Speichert die Bewertung des laufenden Titels. Eine erneute Bewertung ersetzt die vorige. */
         fun submitRating() {
-            val currentTrack = state.value.playedTrack?.track ?: return
-            val stars = state.value.rating ?: return
+            val current = state.value
+            if (!current.canSubmit) return
+            val track = current.playedTrack?.track ?: return
+            val stars = current.rating ?: return
+            state.update { it.copy(sending = true) }
             viewModelScope.launch {
-                ratingRepository
-                    .rate(RatingTarget.Song(currentTrack.id), stars)
-                    .onSuccess { state.update { it.copy(message = R.string.now_playing_rating_saved) } }
-                    .onFailure { state.update { it.copy(message = R.string.now_playing_rating_failed) } }
+                val message =
+                    ratingRepository
+                        .rate(RatingTarget.Song(track.id), stars)
+                        .fold(onSuccess = { R.string.now_playing_rating_saved }, onFailure = { R.string.now_playing_rating_failed })
+                state.update { it.copy(sending = false, message = message) }
             }
         }
 
-        fun onMessageShown() {
-            state.update { it.copy(message = null) }
-        }
+        fun onMessageShown() = state.update { it.copy(message = null) }
     }

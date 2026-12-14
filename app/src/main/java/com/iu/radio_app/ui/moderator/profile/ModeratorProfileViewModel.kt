@@ -45,7 +45,7 @@ class ModeratorProfileViewModel
                         val id = user?.hostId
                         hostId = id
                         if (id == null) {
-                            flowOf(Loaded(RatingSummary(emptyMap()), emptyList(), null))
+                            flowOf(Loaded(RatingSummary.EMPTY, emptyList(), null))
                         } else {
                             combine(
                                 ratingRepository.summary(RatingTarget.Moderation(id)),

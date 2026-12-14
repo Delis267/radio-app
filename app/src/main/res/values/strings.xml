@@ -45,6 +45,12 @@
     <string name="track_rank">%1$d.</string>
     <!-- Uhrzeit, z. B. „09:05 Uhr“ -->
     <string name="clock_time">%1$s Uhr</string>
+    <!-- Zeitraum, z. B. „06:00 – 12:00 Uhr“ -->
+    <string name="time_range">%1$s – %2$s Uhr</string>
+    <string name="host_photo_description">Foto von %1$s</string>
+    <!-- Aktionen in der Snackbar (MessageSnackbar) -->
+    <string name="snackbar_retry">Erneut versuchen</string>
+    <string name="snackbar_undo">Rückgängig</string>
     <!-- Hinter dem Durchschnitt, z. B. „4,2 /5“ -->
     <string name="rating_scale">/5</string>
     <plurals name="rating_votes">
@@ -57,7 +63,6 @@
     </plurals>
 
     <!-- Moderation -->
-    <string name="host_photo_description">Foto von %1$s</string>
     <string name="host_about">Über %1$s</string>
     <string name="host_feedback_title">Gefällt dir der Stil von %1$s?</string>
     <string name="host_feedback_subtitle">Unsere Moderator:innen freuen sich über dein Feedback</string>
@@ -68,7 +73,6 @@
     <string name="host_thanks_text">Deine Bewertung wurde gespeichert. Dein Feedback hilft unseren Moderator:innen dabei das Programm zu verbessern.</string>
     <string name="host_rating_failed">Bewertung konnte nicht gespeichert werden</string>
     <string name="host_change_opinion">Meinung ändern</string>
-    <string name="snackbar_retry">Erneut versuchen</string>
 
     <!-- Songwunsch -->
     <string name="song_request_search_placeholder">Artist oder Songtitel</string>
@@ -89,9 +93,10 @@
     <string name="song_request_suggestion_text">Schreib uns gerne den Interpreten und den Namen des Songs und wir prüfen, ob wir ihn ins Programm aufnehmen können</string>
     <string name="song_request_suggestion_placeholder">Interpret, Songtitel</string>
     <string name="song_request_suggestion_submit">Vorschlag einreichen</string>
-    <!-- Rückmeldungen als Snackbar -->
+    <!-- Bestätigung nach dem Wunsch -->
     <string name="song_request_sent">Dein Songwunsch wurde eingereicht</string>
     <string name="song_request_back">Zurück zu deinen Songwünschen</string>
+    <!-- Rückmeldungen als Snackbar -->
     <string name="song_request_already_requested">Diesen Song hast du dir schon gewünscht</string>
     <string name="song_request_failed">Songwunsch konnte nicht eingereicht werden</string>
     <string name="song_request_search_failed">Suche fehlgeschlagen. Bitte später erneut versuchen.</string>
@@ -113,7 +118,6 @@
     <string name="show_playlist_title">Zuletzt gespielte Songs</string>
     <string name="show_no_tracks">Noch keine Titel gespielt</string>
     <string name="show_no_show">Aktuell keine Sendung</string>
-    <string name="show_time_range">%1$s – %2$s Uhr</string>
 
     <!-- Moderation (Sicht der Moderator:in) -->
     <string name="moderator_profile_title">Deine Moderation</string>
@@ -147,7 +151,6 @@
     <string name="moderator_requests_suggestion_removed">Vorschlag gelöscht</string>
     <string name="moderator_requests_suggestion_delete_failed">Vorschlag konnte nicht gelöscht werden</string>
     <string name="moderator_requests_delete">Löschen</string>
-    <string name="snackbar_undo">Rückgängig</string>
     <!-- Steht unter der Anzahl, die Zahl selbst ist ein eigener Text -->
     <plurals name="moderator_requests_count">
         <item quantity="one">Wunsch</item>
@@ -166,10 +169,12 @@
     <string name="moderator_shows_rating">Rating</string>
 
     <!-- Live (Sicht der Moderator:in) -->
+    <string name="moderator_live_tag">Jetzt läuft</string>
     <string name="moderator_live_ratings_title">Deine Bewertungen</string>
     <!-- Durchschnitt über alle eigenen Sendungen -->
     <string name="moderator_live_shows_rating">Deine Sendungen</string>
     <string name="moderator_live_moderation_rating">Moderation</string>
     <string name="moderator_live_top_requests_title">Häufigste Songwünsche</string>
     <string name="moderator_live_no_show">Aktuell keine Sendung</string>
+    <string name="moderator_live_no_requests">Aktuell keine Songwünsche vorhanden</string>
 </resources>

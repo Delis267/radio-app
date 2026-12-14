@@ -14,7 +14,7 @@ enum class CommentSort {
 data class ModeratorProfileUiState(
     /** `false`, bis Bewertungen und Kommentare das erste Mal geladen sind. Der Screen zeigt bis dahin nichts. */
     val loaded: Boolean = false,
-    val summary: RatingSummary = RatingSummary(emptyMap()),
+    val summary: RatingSummary = RatingSummary.EMPTY,
     /** Bewertungen mit Kommentar, unsortiert. Angezeigt wird [sortedComments]. */
     val comments: List<Rating> = emptyList(),
     val sort: CommentSort = CommentSort.DATE,

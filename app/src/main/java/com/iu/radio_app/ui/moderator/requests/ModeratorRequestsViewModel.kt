@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.iu.radio_app.R
 import com.iu.radio_app.data.songrequest.SongRequestRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -80,7 +81,8 @@ class ModeratorRequestsViewModel
         /** Bei einem Fehler erscheint der Vorschlag wieder, die Snackbar bietet „Erneut versuchen“ an. */
         private fun delete(id: String) {
             state.update { if (it.pendingRemovalId == id) it.copy(pendingRemovalId = null) else it }
-            viewModelScope.launch {
+            // UNDISPATCHED: Der Löschauftrag geht sofort raus, auch wenn das ViewModel beim Verlassen des Screens schon beendet ist
+            viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 songRequestRepository.deleteSuggestion(id).onFailure {
                     state.update {
                         it.copy(
