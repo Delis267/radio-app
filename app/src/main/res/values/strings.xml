@@ -41,6 +41,9 @@
     <!-- Komponenten -->
     <string name="live_tag_default">Live</string>
     <string name="sort_chip_action">Sortierung wechseln</string>
+    <string name="sort_direction_action">Richtung umkehren</string>
+    <string name="sort_direction_ascending">Aufsteigend sortiert</string>
+    <string name="sort_direction_descending">Absteigend sortiert</string>
     <!-- Platznummer in einer Rangliste, z. B. „1.“ -->
     <string name="track_rank">%1$d.</string>
     <!-- Uhrzeit, z. B. „09:05 Uhr“ -->

@@ -45,11 +45,11 @@ import com.iu.radio_app.model.ModerationSummary
 import com.iu.radio_app.model.Rating
 import com.iu.radio_app.model.RatingSummary
 import com.iu.radio_app.model.RatingTarget
+import com.iu.radio_app.ui.components.DirectionSortChip
 import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroSupportingText
 import com.iu.radio_app.ui.components.HeroTitle
 import com.iu.radio_app.ui.components.SecondaryButton
-import com.iu.radio_app.ui.components.SortChip
 import com.iu.radio_app.ui.components.formatAverage
 import com.iu.radio_app.ui.components.formatDate
 import com.iu.radio_app.ui.components.formatTime
@@ -67,6 +67,7 @@ fun ModeratorProfileRoute(
     ModeratorProfileScreen(
         state = state,
         onToggleSort = viewModel::onToggleSort,
+        onToggleDirection = viewModel::onToggleDirection,
         onSummarize = viewModel::onSummarize,
         modifier = modifier,
     )
@@ -77,6 +78,7 @@ fun ModeratorProfileRoute(
 fun ModeratorProfileScreen(
     state: ModeratorProfileUiState,
     onToggleSort: () -> Unit,
+    onToggleDirection: () -> Unit,
     onSummarize: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -86,7 +88,7 @@ fun ModeratorProfileScreen(
             !state.hasRatings -> NoRatings()
             else -> {
                 RatingHeader(state)
-                CommentsHeader(sort = state.sort, onToggleSort = onToggleSort)
+                CommentsHeader(state.sort, state.ascending, onToggleSort, onToggleDirection)
                 CommentList(state, onSummarize, Modifier.weight(1f))
             }
         }
@@ -177,7 +179,9 @@ private fun ShareBar(
 @Composable
 private fun CommentsHeader(
     sort: CommentSort,
+    ascending: Boolean,
     onToggleSort: () -> Unit,
+    onToggleDirection: () -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -185,12 +189,14 @@ private fun CommentsHeader(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
     ) {
         Text(stringResource(R.string.moderator_profile_comments), style = MaterialTheme.typography.titleLarge)
-        SortChip(
+        DirectionSortChip(
             label =
                 stringResource(
                     if (sort == CommentSort.DATE) R.string.moderator_profile_sort_date else R.string.moderator_profile_sort_rating,
                 ),
+            ascending = ascending,
             onClick = onToggleSort,
+            onToggleDirection = onToggleDirection,
         )
     }
 }
@@ -346,6 +352,7 @@ private fun ModeratorProfilePreview() {
                         ),
                 ),
             onToggleSort = {},
+            onToggleDirection = {},
             onSummarize = {},
         )
     }
@@ -354,5 +361,5 @@ private fun ModeratorProfilePreview() {
 @Preview(showBackground = true, heightDp = 400)
 @Composable
 private fun ModeratorProfileNoRatingsPreview() {
-    RadioappTheme { ModeratorProfileScreen(state = ModeratorProfileUiState(loaded = true), onToggleSort = {}, onSummarize = {}) }
+    RadioappTheme { ModeratorProfileScreen(state = ModeratorProfileUiState(loaded = true), onToggleSort = {}, onToggleDirection = {}, onSummarize = {}) }
 }

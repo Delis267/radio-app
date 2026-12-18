@@ -68,6 +68,9 @@ class ModeratorProfileViewModel
                 it.copy(sort = if (it.sort == CommentSort.DATE) CommentSort.RATING else CommentSort.DATE)
             }
 
+        /** Kehrt die Richtung um, sie bleibt beim Wechsel des Kriteriums erhalten. */
+        fun onToggleDirection() = state.update { it.copy(ascending = !it.ascending) }
+
         /**
          * Tab wurde geöffnet: Sobald die Kommentare geladen sind, einmal zusammenfassen, falls es neue gibt.
          * Kommentare, die bei offenem Tab dazukommen, fließen erst beim nächsten Öffnen ein (spart Anfragen).
