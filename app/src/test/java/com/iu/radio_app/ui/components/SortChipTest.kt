@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
@@ -34,5 +35,22 @@ class SortChipTest {
             ).performClick()
 
         assertThat(clicks).isEqualTo(1)
+    }
+
+    @Test
+    fun `Text und Icon sind getrennte Tippflaechen`() {
+        var sortClicks = 0
+        var directionClicks = 0
+        compose.setContent {
+            RadioappTheme {
+                DirectionSortChip(label = "Datum", ascending = false, onClick = { sortClicks++ }, onToggleDirection = { directionClicks++ })
+            }
+        }
+
+        compose.onNodeWithText("Datum").performClick()
+        compose.onNodeWithContentDescription("Absteigend sortiert").performClick()
+
+        assertThat(sortClicks).isEqualTo(1)
+        assertThat(directionClicks).isEqualTo(1)
     }
 }
