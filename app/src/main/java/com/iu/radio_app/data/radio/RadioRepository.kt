@@ -32,6 +32,6 @@ interface RadioRepository {
     /** Alle Titel einer Sendung in der Reihenfolge, in der sie gespielt wurden. */
     fun playlist(showId: String): Flow<List<PlayedTrack>>
 
-    /** Alle Sendungen einer Moderatorin oder eines Moderators, neueste zuerst. */
+    /** Jede Sendung einer Moderatorin oder eines Moderators einmal, als letzte oder laufende Ausgabe, neueste zuerst. */
     fun showsOf(hostId: String): Flow<List<Show>>
 }

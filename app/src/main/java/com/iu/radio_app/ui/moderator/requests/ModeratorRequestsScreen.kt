@@ -23,13 +23,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -46,9 +46,9 @@ import com.iu.radio_app.model.Track
 import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroTitle
 import com.iu.radio_app.ui.components.MessageSnackbar
+import com.iu.radio_app.ui.components.RequestedTrackRow
 import com.iu.radio_app.ui.components.ScreenWithBottomSection
 import com.iu.radio_app.ui.components.SortChip
-import com.iu.radio_app.ui.components.TrackRow
 import com.iu.radio_app.ui.theme.RadioappTheme
 import kotlin.time.Instant
 
@@ -59,12 +59,17 @@ fun ModeratorRequestsRoute(
     viewModel: ModeratorRequestsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Wer den Screen verlässt, solange „Rückgängig“ noch angeboten wird, hat sich gegen Rückgängig entschieden.
+    // Ohne das würde der Vorschlag nie gelöscht, weil die Snackbar dann weder zugeht noch angetippt wird.
+    DisposableEffect(viewModel) { onDispose { viewModel.onRemovalConfirmed() } }
+    val deleteFailed = state.failedSuggestionId != null
     MessageSnackbar(
         state.message,
         snackbarHostState,
         onShown = viewModel::onMessageShown,
-        onRetry = viewModel::onUndoRemove,
-        actionLabel = R.string.snackbar_undo,
+        onRetry = if (deleteFailed) viewModel::onRetryDelete else viewModel::onUndoRemove,
+        actionLabel = if (deleteFailed) R.string.snackbar_retry else R.string.snackbar_undo,
+        onDismissed = viewModel::onRemovalConfirmed,
     )
     ModeratorRequestsScreen(
         state = state,
@@ -116,7 +121,7 @@ fun ModeratorRequestsScreen(
                 key(requested.track.id) {
                     // Trennstrich nur zwischen Songs, unter dem letzten hängt er an „Mehr anzeigen“
                     if (index > 0) HorizontalDivider()
-                    RankedRow(requested, rank = index + 1)
+                    RequestedTrackRow(requested, rank = index + 1)
                 }
             }
             if (state.hasMore) ShowMoreButton(onShowMore)
@@ -210,24 +215,6 @@ private fun EmptyText(
     modifier: Modifier = Modifier,
 ) {
     Text(text, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic, modifier = modifier)
-}
-
-/** Ein Titel mit Platz und Anzahl der Wünsche. Antippen macht nichts. */
-@Composable
-private fun RankedRow(
-    requested: RequestedTrack,
-    rank: Int,
-) {
-    TrackRow(requested.track, rank = rank, modifier = Modifier.padding(vertical = 14.dp)) {
-        Column(horizontalAlignment = Alignment.End) {
-            Text(requested.requestCount.toString(), style = MaterialTheme.typography.titleLarge)
-            Text(
-                pluralStringResource(R.plurals.moderator_requests_count, requested.requestCount),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }
 
 @Preview(showBackground = true, heightDp = 900)

@@ -138,18 +138,19 @@ class HostProfileViewModel
          * Ein anderer Moderator (andere ID) bekommt ein leeres Formular, damit Eingaben nie beim falschen landen.
          * Hat der Nutzer ihn schon bewertet, ersetzt [onSavedRating] das Formular gleich durch die Dankeskarte.
          */
-        private fun showLatestHost() =
-            state.update {
-                val busy = if (it.submitted) holdingCard else it.opinion.isNotEmpty() || opinionFocused || it.sending
-                when {
-                    it.host?.id == latestHost?.id -> it.copy(host = latestHost)
-                    busy -> it
-                    else -> {
-                        editing = false
-                        HostProfileUiState(host = latestHost)
-                    }
+        private fun showLatestHost() {
+            val current = state.value
+            val busy = if (current.submitted) holdingCard else current.opinion.isNotEmpty() || opinionFocused || current.sending
+            when {
+                current.host?.id == latestHost?.id -> state.update { it.copy(host = latestHost) }
+                busy -> Unit
+                else -> {
+                    // Neuer Moderator: leeres Formular, nicht mehr im Bearbeiten-Modus
+                    editing = false
+                    state.value = HostProfileUiState(host = latestHost)
                 }
             }
+        }
 
         companion object {
             // Gleiche Grenze in firestore.rules (comment.size() <= 800), bei Änderung beide anpassen

@@ -5,118 +5,107 @@ package com.iu.radio_app.ui.moderator.live
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import com.iu.radio_app.MainDispatcherRule
-import com.iu.radio_app.data.rating.StubRatingRepository
+import com.iu.radio_app.data.auth.FakeAuthRepository
+import com.iu.radio_app.data.radio.FakeRadioRepository
+import com.iu.radio_app.data.rating.FakeRatingRepository
+import com.iu.radio_app.data.songrequest.FakeSongRequestRepository
 import com.iu.radio_app.model.Host
-import com.iu.radio_app.model.PlayedTrack
 import com.iu.radio_app.model.RatingSummary
 import com.iu.radio_app.model.RatingTarget
 import com.iu.radio_app.model.RequestedTrack
 import com.iu.radio_app.model.Show
-import com.iu.radio_app.model.SongRequest
 import com.iu.radio_app.model.Track
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 class ModeratorLiveViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val radioRepo = FakeRadioRepository()
-    private val ratingRepo = StubRatingRepository()
-    private val songRequestRepo = FakeSongRequestRepository()
+    private val auth = FakeAuthRepository(hostId = ELISE.id)
+    private val radio = FakeRadioRepository(current = null, program = listOf(ELISE_SHOW, ELISE_SUNDAY, TOM_SHOW))
+    private val ratings = FakeRatingRepository()
+    private val songRequests = FakeSongRequestRepository()
 
-    private fun TestScope.createViewModel(): ModeratorLiveViewModel {
-        val viewModel = ModeratorLiveViewModel(radioRepo, ratingRepo, songRequestRepo)
+    private suspend fun TestScope.signedInViewModel(): ModeratorLiveViewModel {
+        auth.signIn("test@radio.app", "passwort")
+        val viewModel = ModeratorLiveViewModel(auth, radio, ratings, songRequests)
         runCurrent()
         return viewModel
     }
 
     @Test
-    fun `lädt aktuelle Sendung und Top 3 Songwünsche`() =
+    fun `zeigt die laufende Sendung und die drei meistgewuenschten Titel`() =
         runTest {
-            val show =
-                Show(
-                    id = "show-1",
-                    title = "Vormittag mit Elise",
-                    host = Host("elise", "Elise Müller", "Beschreibung", null, "elise@funk.de"),
-                    startsAt = Instant.parse("2026-11-21T06:00:00Z"),
-                    endsAt = Instant.parse("2026-11-21T12:00:00Z"),
-                )
-            radioRepo.show.value = show
+            radio.current.value = ELISE_SHOW
+            songRequests.tracks.value = (1..5).map { requestedTrack("t$it", count = 10 - it) }
 
-            val tracks = (1..5).map { i -> requestedTrack("t$i", count = 10 - i) }
-            songRequestRepo.requested.value = tracks
+            val state = signedInViewModel().uiState.value
 
-            val viewModel = createViewModel()
-
-            assertThat(viewModel.uiState.value.show).isEqualTo(show)
-            assertThat(viewModel.uiState.value.topRequests.map { it.track.id }).containsExactly("t1", "t2", "t3")
+            assertThat(state.show).isEqualTo(ELISE_SHOW)
+            assertThat(state.topRequests.map { it.track.id }).containsExactly("t1", "t2", "t3")
         }
 
     @Test
-    fun `lädt Ratingsummary für Sendung und Moderation`() =
+    fun `Sendungen zeigt den Schnitt ueber alle eigenen Sendungen, Moderation die eigene`() =
         runTest {
-            val show =
-                Show(
-                    id = "show-1",
-                    title = "Vormittag mit Elise",
-                    host = Host("elise", "Elise Müller", "Beschreibung", null, "elise@funk.de"),
-                    startsAt = Instant.parse("2026-11-21T06:00:00Z"),
-                    endsAt = Instant.parse("2026-11-21T12:00:00Z"),
-                )
-            radioRepo.show.value = show
+            ratings.rate(RatingTarget.Show(ELISE_SHOW.id), 4)
+            ratings.rate(RatingTarget.Show(ELISE_SUNDAY.id), 2)
+            ratings.rate(RatingTarget.Show(TOM_SHOW.id), 1)
+            ratings.rate(RatingTarget.Moderation(ELISE.id), 5)
+            ratings.rate(RatingTarget.Moderation(TOM.id), 1)
 
-            ratingRepo.rate(RatingTarget.Show("show-1"), 4)
-            ratingRepo.rate(RatingTarget.Moderation("elise"), 5)
+            val state = signedInViewModel().uiState.value
 
-            val viewModel = createViewModel()
+            assertThat(state.showsRatingSummary).isEqualTo(RatingSummary(mapOf(4 to 1, 2 to 1)))
+            assertThat(state.hostRatingSummary).isEqualTo(RatingSummary(mapOf(5 to 1)))
+        }
 
-            assertThat(viewModel.uiState.value.showRatingSummary).isEqualTo(RatingSummary(mapOf(4 to 1)))
-            assertThat(viewModel.uiState.value.hostRatingSummary).isEqualTo(RatingSummary(mapOf(5 to 1)))
+    @Test
+    fun `moderiert gerade jemand anderes, bleiben die Bewertungen die eigenen`() =
+        runTest {
+            radio.current.value = TOM_SHOW
+            ratings.rate(RatingTarget.Show(ELISE_SHOW.id), 4)
+            ratings.rate(RatingTarget.Moderation(TOM.id), 1)
+
+            val state = signedInViewModel().uiState.value
+
+            assertThat(state.show).isEqualTo(TOM_SHOW)
+            assertThat(state.showsRatingSummary).isEqualTo(RatingSummary(mapOf(4 to 1)))
+            assertThat(state.hostRatingSummary).isEqualTo(RatingSummary.EMPTY)
+        }
+
+    @Test
+    fun `endet die Sendung, verschwindet sie aus dem Kopf`() =
+        runTest {
+            radio.current.value = ELISE_SHOW
+            val viewModel = signedInViewModel()
+
+            radio.current.value = null
+            runCurrent()
+
+            assertThat(viewModel.uiState.value.show).isNull()
         }
 
     private fun requestedTrack(
         id: String,
         count: Int,
-    ) = RequestedTrack(Track(id, "Titel $id", "Interpret", null, null, null), count, Clock.System.now())
+    ) = RequestedTrack(Track(id, "Titel $id", "Interpret", null, null, null), count, START)
 
-    private class FakeRadioRepository : com.iu.radio_app.data.radio.RadioRepository {
-        val show = MutableStateFlow<Show?>(null)
-
-        override val currentShow: Flow<Show?> = show
-        override val nowPlaying: Flow<PlayedTrack?> = emptyFlow()
-        override val upNext: Flow<PlayedTrack?> = emptyFlow()
-        override val catalog: List<Track> = emptyList()
-        override val hosts: List<Host> = emptyList()
-
-        override suspend fun search(query: String): Result<List<Track>> = error("nicht gebraucht")
-
-        override fun playlist(showId: String): Flow<List<PlayedTrack>> = emptyFlow()
-
-        override fun showsOf(hostId: String): Flow<List<Show>> = emptyFlow()
-    }
-
-    private class FakeSongRequestRepository : com.iu.radio_app.data.songrequest.SongRequestRepository {
-        val requested = MutableStateFlow<List<RequestedTrack>>(emptyList())
-
-        override val requestedTracks: Flow<List<RequestedTrack>> = requested
-        override val allSuggestions: Flow<List<com.iu.radio_app.model.SongSuggestion>> = emptyFlow()
-        override val openRequests: Flow<List<SongRequest>> = emptyFlow()
-
-        override suspend fun request(trackId: String): Result<SongRequest> = error("nicht gebraucht")
-
-        override suspend fun suggest(artistAndTitle: String): Result<Unit> = error("nicht gebraucht")
-
-        override suspend fun markPlayed(requestId: String) = error("nicht gebraucht")
+    private companion object {
+        val START: Instant = Instant.parse("2026-11-21T06:00:00Z")
+        val END: Instant = Instant.parse("2026-11-21T12:00:00Z")
+        val ELISE = Host("elise", "Elise Müller", "Beschreibung", null, "elise@radio-app.test")
+        val TOM = Host("tom", "Tom Berger", "Beschreibung", null, "tom@radio-app.test")
+        val ELISE_SHOW = Show("sendung-elise", "Vormittag mit Elise", ELISE, START, END)
+        val ELISE_SUNDAY = Show("sunday-blues", "Sunday Blues", ELISE, START, END)
+        val TOM_SHOW = Show("sendung-tom", "Nachmittag mit Tom", TOM, START, END)
     }
 }

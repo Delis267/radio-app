@@ -26,8 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -48,8 +48,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -64,10 +64,9 @@ import com.iu.radio_app.ui.components.MessageSnackbar
 import com.iu.radio_app.ui.components.OutlinedSection
 import com.iu.radio_app.ui.components.PrimaryButton
 import com.iu.radio_app.ui.components.TrackRow
+import com.iu.radio_app.ui.components.formatDate
+import com.iu.radio_app.ui.components.formatTime
 import com.iu.radio_app.ui.theme.RadioappTheme
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.time.Instant
 
 /** Verbindet den Bildschirm „Songwunsch“ mit dem ViewModel und zeigt dessen Rückmeldungen als Snackbar an. */
@@ -154,7 +153,7 @@ fun SongRequestScreen(
                 // Schiebt die Karte ans untere Ende, solange die Liste kürzer als der Bildschirm ist
                 Spacer(Modifier.weight(1f))
                 NotifyCard(
-                    state.notifyWhenPlayed,
+                    state.notifyWhenUpNext,
                     onNotifyChange,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
                 )
@@ -226,7 +225,7 @@ private fun OpenRequests(
         }
         TrackList(requests, itemKey = { it.id }, track = { it.track }) { request ->
             Text(
-                formatDate(request.requestedAt) + "\n" + stringResource(R.string.song_request_time, formatTime(request.requestedAt)),
+                formatDate(request.requestedAt) + "\n" + stringResource(R.string.clock_time, formatTime(request.requestedAt)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.End,
@@ -389,16 +388,6 @@ private fun SuggestionCard(
     }
 }
 
-// SimpleDateFormat statt java.time, das gibt es erst ab API 26 (minSdk ist 25)
-private fun formatDate(instant: Instant) = format("dd.MM.yyyy", instant)
-
-private fun formatTime(instant: Instant) = format("HH:mm", instant)
-
-private fun format(
-    pattern: String,
-    instant: Instant,
-) = SimpleDateFormat(pattern, Locale.GERMANY).format(Date(instant.toEpochMilliseconds()))
-
 private val previewTracks =
     listOf(
         Track("1", "Erster Titel", "John Doe", null, null, null),
@@ -419,7 +408,7 @@ private fun StartPreview() {
         previewTracks.mapIndexed { i, track ->
             SongRequest("$i", track, Instant.parse("2026-10-01T09:0${i}:00Z"), SongRequest.Status.OPEN)
         }
-    Preview(SongRequestUiState(openRequests = requests, notifyWhenPlayed = true))
+    Preview(SongRequestUiState(openRequests = requests, notifyWhenUpNext = true))
 }
 
 @Preview(showBackground = true, heightDp = 800)

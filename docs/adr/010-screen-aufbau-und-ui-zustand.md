@@ -9,7 +9,9 @@ Jeder Bildschirm besteht aus `<Feature>Route`, `<Feature>Screen`, `<Feature>View
 - Einmalige Rückmeldungen wie „Bewertung gespeichert“ stehen als Feld im UiState.
   Die Route zeigt sie an und meldet danach `onMessageShown()`, das ViewModel setzt das Feld zurück.
 - Texte im UiState sind String-Ressourcen (`@StringRes Int`), keine fertigen Strings.
-- Wie Rückmeldungen aussehen, ist noch offen. Bis dahin zeigt die Route einen Toast.
+- Rückmeldungen erscheinen als Snackbar über `MessageSnackbar` aus `ui/components/`. `RadioAppRoot` hält einen gemeinsamen
+  `SnackbarHostState` über der Navigationsleiste und gibt ihn an die Routes. Mit `onRetry` bekommt die Snackbar einen Button,
+  standardmäßig „Erneut versuchen“.
 
 # Begründung
 Den Screen können wir ohne ViewModel, Hilt und Repository in Previews und Tests mit jedem beliebigen Zustand zeigen.
@@ -20,5 +22,6 @@ Mit String-Ressourcen bleibt das ViewModel ohne `Context`, und Tests vergleichen
 
 # Alternativen
 - ViewModel direkt im Screen, eine Funktion weniger, aber Previews und Tests brauchen ein ViewModel samt Abhängigkeiten.
+- Toast statt Snackbar, einfacher, aber ohne Button für eine Aktion wie „Erneut versuchen“.
 - Ereignisse über `Channel` oder `SharedFlow`, kein Zurücksetzen nötig, aber Ereignisse gehen verloren, wenn gerade niemand sammelt.
-- Das ViewModel zeigt den Toast selbst, braucht dafür einen `Context` und ist schwer testbar.
+- Das ViewModel zeigt die Rückmeldung selbst, braucht dafür einen `Context` und ist schwer testbar.

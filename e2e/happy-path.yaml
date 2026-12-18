@@ -39,7 +39,9 @@ onFlowComplete:
 - runFlow:
     label: "Und Elise oder Tom ist auf Sendung"
     commands:
-      - tapOn: "Moderation"
+      # Über die ID des Tabs (RadioAppRoot.tabTestTag), der Text „Moderation“ ist nicht eindeutig
+      - tapOn:
+          id: "tab_host_profile"
       - extendedWaitUntil:
           visible: "Elise Müller|Tom Berger"
           timeout: 15000
@@ -81,7 +83,9 @@ onFlowComplete:
 - runFlow:
     label: "Dann sieht sie den Kommentar der Hörerin"
     commands:
-      - tapOn: "Moderation"
+      # Auf „Live“ heißt auch eine Bewertungskarte „Moderation“, daher über die ID des Tabs
+      - tapOn:
+          id: "tab_moderator_profile"
       - extendedWaitUntil:
           visible: "Deine Moderation"
           timeout: 15000

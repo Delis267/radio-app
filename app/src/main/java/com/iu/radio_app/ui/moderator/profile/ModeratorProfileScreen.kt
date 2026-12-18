@@ -23,7 +23,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,11 +48,12 @@ import com.iu.radio_app.model.RatingTarget
 import com.iu.radio_app.ui.components.HeroContainer
 import com.iu.radio_app.ui.components.HeroSupportingText
 import com.iu.radio_app.ui.components.HeroTitle
+import com.iu.radio_app.ui.components.SecondaryButton
 import com.iu.radio_app.ui.components.SortChip
+import com.iu.radio_app.ui.components.formatAverage
+import com.iu.radio_app.ui.components.formatDate
+import com.iu.radio_app.ui.components.formatTime
 import com.iu.radio_app.ui.theme.RadioappTheme
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.time.Instant
 
 @Composable
@@ -115,15 +115,14 @@ private fun RatingHeader(state: ModeratorProfileUiState) {
                 painterResource(R.drawable.ic_star_filled),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.inversePrimary,
-                modifier = Modifier.size(30.dp),
+                modifier = Modifier.size(24.dp),
             )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                formatAverage(summary),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.weight(1f),
-            )
-            HeroSupportingText(pluralStringResource(R.plurals.moderator_profile_votes, summary.count, summary.count))
+            Spacer(Modifier.width(6.dp))
+            Text(formatAverage(summary), style = MaterialTheme.typography.headlineLarge)
+            Spacer(Modifier.width(4.dp))
+            HeroSupportingText(stringResource(R.string.rating_scale))
+            Spacer(Modifier.weight(1f))
+            HeroSupportingText(pluralStringResource(R.plurals.rating_votes, summary.count, summary.count))
         }
         Spacer(Modifier.height(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -162,7 +161,7 @@ private fun ShareBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    Box(modifier.height(BAR_HEIGHT).background(colors.inverseOnSurface.copy(alpha = 0.25f), CircleShape)) {
+    Box(modifier.height(BAR_HEIGHT).background(colors.inverseOnSurface.copy(alpha = BAR_TRACK_ALPHA), CircleShape)) {
         if (fraction > 0f) {
             Box(
                 Modifier
@@ -255,11 +254,7 @@ private fun SummaryCard(
                 if (state.aiSummary != null) Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.moderator_profile_summary_failed), style = MaterialTheme.typography.bodySmall, color = colors.error)
                 Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = onSummarize,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                ) { Text(stringResource(R.string.snackbar_retry)) }
+                SecondaryButton(text = stringResource(R.string.snackbar_retry), onClick = onSummarize, modifier = Modifier.fillMaxWidth())
             }
             // Neue Kommentare bei offenem Tab: erst beim nächsten Öffnen zusammenfassen
             state.canSummarize -> {
@@ -324,17 +319,8 @@ private fun CommentStars(stars: Int) {
 
 private val BAR_HEIGHT = 14.dp
 
-private fun formatAverage(summary: RatingSummary) = summary.average?.let { String.format(Locale.GERMANY, "%.1f", it) } ?: "–"
-
-// SimpleDateFormat statt java.time, das gibt es erst ab API 26 (minSdk ist 25)
-private fun formatDate(instant: Instant) = format("dd.MM.yyyy", instant)
-
-private fun formatTime(instant: Instant) = format("HH:mm", instant)
-
-private fun format(
-    pattern: String,
-    instant: Instant,
-) = SimpleDateFormat(pattern, Locale.GERMANY).format(Date(instant.toEpochMilliseconds()))
+/** Deckkraft des leeren Balkens, Weiß auf dem dunklen Kopfbereich. */
+private const val BAR_TRACK_ALPHA = 0.25f
 
 private val previewComments =
     listOf(

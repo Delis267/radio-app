@@ -2,6 +2,7 @@ package com.iu.radio_app.data.songrequest
 
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
@@ -55,16 +56,27 @@ class StubSongRequestRepositoryTest {
             assertThat(repository.suggest("Nena, Leuchtturm").isSuccess).isTrue()
         }
 
-    // TODO: Mit dem Aktivieren von markPlayed wieder prüfen: gespielt ist nicht mehr offen, zählt nicht mehr
-    //  und lässt sich erneut wünschen
     @Test
-    fun `gespielter Wunsch bleibt vorerst offen, markPlayed ist aus`() =
+    fun `gespielter Wunsch ist nicht mehr offen, zaehlt nicht mehr und laesst sich erneut wuenschen`() =
         runTest {
             val wish = repository.request("dont-stop-me-now").getOrThrow()
 
             repository.markPlayed(wish.id)
 
-            assertThat(repository.openRequests.first().map { it.track.id }).containsExactly("dont-stop-me-now")
-            assertThat(repository.requestedTracks.first().map { it.track.id }).containsExactly("dont-stop-me-now")
+            assertThat(repository.openRequests.first()).isEmpty()
+            assertThat(repository.requestedTracks.first()).isEmpty()
+            assertThat(repository.request("dont-stop-me-now").isSuccess).isTrue()
+        }
+
+    @Test
+    fun `geloeschter Vorschlag verschwindet aus allen Vorschlaegen`() =
+        runTest {
+            repository.suggest("Nena, Leuchtturm").getOrThrow()
+            repository.suggest("Falco, Jeanny").getOrThrow()
+            val id = repository.allSuggestions.first().first { it.text == "Nena, Leuchtturm" }.id
+
+            assertThat(repository.deleteSuggestion(id).isSuccess).isTrue()
+
+            assertThat(repository.allSuggestions.first().map { it.text }).containsExactly("Falco, Jeanny")
         }
 }

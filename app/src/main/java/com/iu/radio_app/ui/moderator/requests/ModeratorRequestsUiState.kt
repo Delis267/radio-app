@@ -23,11 +23,12 @@ data class ModeratorRequestsUiState(
     val suggestions: List<SongSuggestion> = emptyList(),
     /** Wie viele Vorschläge sichtbar sind, „Mehr anzeigen“ erhöht um [PAGE_SIZE]. */
     val visibleSuggestionCount: Int = PAGE_SIZE,
-    // TODO: Nach dem Merge von PR #75 löscht Wischen den Vorschlag in Firestore, bis dahin wird er nur hier ausgeblendet
-    /** IDs der weggewischten Vorschläge, sie werden nicht mehr angezeigt. */
+    /** IDs der weggewischten Vorschläge, sie werden nicht mehr angezeigt, auch während sie gelöscht werden. */
     val removedSuggestionIds: Set<String> = emptySet(),
-    /** Zuletzt weggewischter Vorschlag, „Rückgängig“ holt ihn zurück. */
-    val lastRemovedSuggestionId: String? = null,
+    /** Zuletzt weggewischter, noch nicht gelöschter Vorschlag. „Rückgängig“ holt ihn zurück. */
+    val pendingRemovalId: String? = null,
+    /** Vorschlag, dessen Löschen fehlgeschlagen ist. Die Snackbar bietet dann „Erneut versuchen“ statt „Rückgängig“ an. */
+    val failedSuggestionId: String? = null,
     /** Einmalige Rückmeldung als Snackbar, `null` wenn keine ansteht. */
     @StringRes val message: Int? = null,
 ) {

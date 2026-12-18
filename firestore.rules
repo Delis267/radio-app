@@ -9,6 +9,11 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Moderationen des Senders, dieselben E-Mails wie in SimulatedStation.kt, bei Änderung beide anpassen
+    function isHost() {
+      return signedIn() && request.auth.token.email in ['elise@radio-app.test', 'tom@radio-app.test'];
+    }
+
     // Bewertungen, Aufbau siehe RatingDocument.kt. Lesen alle Angemeldeten, schreiben nur das eigene Dokument.
     match /ratings/{ratingId} {
       allow read: if signedIn();
@@ -58,6 +63,8 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 80
         && request.resource.data.createdAt == request.time;
+      // Die Moderation löscht Vorschläge, die sie bearbeitet hat (ADR 011)
+      allow delete: if isHost();
     }
 
     // Alles andere ist gesperrt, bis es eine eigene Regel bekommt

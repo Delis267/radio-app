@@ -6,12 +6,13 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.snapshots
 import com.iu.radio_app.data.auth.AuthRepository
+import com.iu.radio_app.data.firebase.instantOf
+import com.iu.radio_app.data.firebase.orOnError
 import com.iu.radio_app.model.Rating
 import com.iu.radio_app.model.RatingSummary
 import com.iu.radio_app.model.RatingTarget
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -21,7 +22,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.time.Instant
 
 /**
  * [RatingRepository] auf Firestore mit Live-Updates (ADR 003, ADR 011). Aufbau der Dokumente in [RatingDocument].
@@ -46,9 +46,16 @@ class FirestoreRatingRepository
         override fun myRating(target: RatingTarget): Flow<Rating?> =
             userId
                 .flatMapLatest { id ->
-                    if (id == null) flowOf(null) else ratings.document(RatingDocument.id(id, target)).snapshots().map { it.toRating() }
+                    if (id == null) {
+                        flowOf(null)
+                    } else {
+                        ratings
+                            .document(RatingDocument.id(id, target))
+                            .snapshots()
+                            .map { it.toRating() }
+                            .orOnError(TAG, "Eigene Bewertung $target", null)
+                    }
                 }
-                .orOnError("eigene Bewertung $target", null)
 
         override suspend fun rate(
             target: RatingTarget,
@@ -66,9 +73,7 @@ class FirestoreRatingRepository
                 .map { }
 
         override fun summary(target: RatingTarget): Flow<RatingSummary> =
-            ratingsOf(target)
-                .map(RatingDocument::summaryOf)
-                .orOnError("Zusammenfassung $target", RatingDocument.summaryOf(emptyList()))
+            ratingsOf(target).map(RatingSummary::of)
 
         override fun summaries(targets: Set<RatingTarget>): Flow<Map<RatingTarget, RatingSummary>> =
             if (targets.isEmpty()) {
@@ -81,9 +86,8 @@ class FirestoreRatingRepository
         override fun comments(hostId: String): Flow<List<Rating>> =
             ratingsOf(RatingTarget.Moderation(hostId))
                 .map { all -> all.filter { it.comment != null }.sortedByDescending { it.createdAt } }
-                .orOnError("Kommentare $hostId", emptyList())
 
-        /** Alle Bewertungen für [target]. Ohne Anmeldung keine, weil die Regeln nur Angemeldete lesen lassen. */
+        /** Alle Bewertungen für [target]. Ohne Anmeldung oder bei einem Lesefehler keine, die Regeln lassen nur Angemeldete lesen. */
         @OptIn(ExperimentalCoroutinesApi::class)
         private fun ratingsOf(target: RatingTarget): Flow<List<Rating>> =
             userId.flatMapLatest { id ->
@@ -95,28 +99,16 @@ class FirestoreRatingRepository
                         .whereEqualTo(RatingDocument.TARGET_ID, RatingDocument.idOf(target))
                         .snapshots()
                         .map { snapshot -> snapshot.documents.mapNotNull { it.toRating() } }
+                        .orOnError(TAG, "Bewertungen $target", emptyList())
                 }
             }
 
         private fun DocumentSnapshot.toRating(): Rating? {
             val fields = data ?: return null
-            // Eigene, noch nicht bestätigte Schreibvorgänge haben noch keinen Zeitstempel des Servers: geschätzten nehmen
-            val createdAt =
-                getTimestamp(RatingDocument.CREATED_AT, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    ?.let { Instant.fromEpochSeconds(it.seconds, it.nanoseconds) }
-            return RatingDocument.toRating(fields, createdAt).also {
+            return RatingDocument.toRating(fields, instantOf(RatingDocument.CREATED_AT)).also {
                 if (it == null) Log.w(TAG, "Bewertung ${reference.path} unvollständig oder unbekannt, übersprungen")
             }
         }
-
-        private fun <T> Flow<T>.orOnError(
-            what: String,
-            fallback: T,
-        ): Flow<T> =
-            catch {
-                Log.w(TAG, "$what nicht lesbar, zeige Ersatzwert", it)
-                emit(fallback)
-            }
 
         private companion object {
             // Höchstens 23 Zeichen, sonst kürzt Android den Tag unter API 26

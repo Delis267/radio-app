@@ -5,12 +5,16 @@ import com.iu.radio_app.model.RequestedTrack
 import com.iu.radio_app.model.Show
 
 data class ModeratorLiveUiState(
-    /** Die aktuell laufende Sendung, `null` falls keine Sendung geladen ist. */
+    /** Die laufende Sendung des Senders, egal wer sie moderiert. `null` außerhalb des Programms. */
     val show: Show? = null,
-    /** Zusammenfassung der Bewertungen für die aktuelle Sendung/Playlist. */
-    val showRatingSummary: RatingSummary? = null,
-    /** Zusammenfassung der Bewertungen für die Moderation. */
-    val hostRatingSummary: RatingSummary? = null,
-    /** Die am häufigsten gewünschten Titel (Top 3). */
+    /** Bewertungen aller eigenen Sendungen der angemeldeten Person zusammen. */
+    val showsRatingSummary: RatingSummary = RatingSummary.EMPTY,
+    /** Bewertungen der eigenen Moderation. */
+    val hostRatingSummary: RatingSummary = RatingSummary.EMPTY,
+    /** Die meistgewünschten Titel, höchstens [TOP_REQUESTS]. */
     val topRequests: List<RequestedTrack> = emptyList(),
-)
+) {
+    companion object {
+        const val TOP_REQUESTS = 3
+    }
+}

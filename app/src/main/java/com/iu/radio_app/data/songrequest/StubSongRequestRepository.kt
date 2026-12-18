@@ -48,10 +48,15 @@ class StubSongRequestRepository(
         return Result.success(request)
     }
 
-    // TODO: Vorerst aus, wie im FirestoreSongRequestRepository. Zum Aktivieren den Log ersetzen durch:
-    //  requests.update { all -> all.map { if (it.id == requestId) it.markedPlayed() else it } }
     override suspend fun markPlayed(requestId: String) {
-        Log.i(TAG, "Wunsch $requestId gespielt, würde ihn jetzt als gespielt markieren (vorerst aus)")
+        requests.update { all -> all.map { if (it.id == requestId) it.markedPlayed() else it } }
+        Log.i(TAG, "Wunsch $requestId gespielt")
+    }
+
+    override suspend fun deleteSuggestion(id: String): Result<Unit> {
+        storedSuggestions.update { all -> all.filterNot { it.id == id } }
+        Log.i(TAG, "Vorschlag $id gelöscht")
+        return Result.success(Unit)
     }
 
     override suspend fun suggest(artistAndTitle: String): Result<Unit> {
@@ -77,12 +82,8 @@ class StubSongRequestRepository(
 
     override val requestedTracks: Flow<List<RequestedTrack>> =
         requests.map { all ->
-            all
-                .filter { it.status == SongRequest.Status.OPEN }
-                .groupBy { it.track.id }
-                .values
-                .map { group -> RequestedTrack(group.first().track, group.size, group.maxOf { it.requestedAt }) }
-                .sortedWith(compareByDescending<RequestedTrack> { it.requestCount }.thenByDescending { it.lastRequestedAt })
+            SongRequestDocument
+                .requestedTracks(all.filter { it.status == SongRequest.Status.OPEN })
                 .also { Log.d(TAG, "Gewünschte Titel: ${it.size}") }
         }
 

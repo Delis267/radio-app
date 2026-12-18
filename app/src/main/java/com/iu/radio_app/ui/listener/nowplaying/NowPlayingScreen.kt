@@ -17,10 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iu.radio_app.R
+import com.iu.radio_app.model.PlayedTrack
 import com.iu.radio_app.model.Track
 import com.iu.radio_app.ui.components.CoverImage
 import com.iu.radio_app.ui.components.HeroContainer
@@ -33,6 +35,7 @@ import com.iu.radio_app.ui.components.PrimaryButton
 import com.iu.radio_app.ui.components.ScreenWithBottomSection
 import com.iu.radio_app.ui.components.StarRating
 import com.iu.radio_app.ui.theme.RadioappTheme
+import kotlin.time.Instant
 
 /** Verbindet den Bildschirm „Jetzt läuft“ mit dem ViewModel und zeigt dessen Rückmeldungen als Snackbar an. */
 @Composable
@@ -44,7 +47,6 @@ fun NowPlayingRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     MessageSnackbar(state.message, snackbarHostState, onShown = viewModel::onMessageShown)
-
     NowPlayingScreen(
         state = state,
         onRate = viewModel::onRate,
@@ -142,7 +144,6 @@ private fun EmptyHeader(modifier: Modifier = Modifier) {
     }
 }
 
-
 @Composable
 private fun SongRatingSection(
     state: NowPlayingUiState,
@@ -178,10 +179,30 @@ private fun SongRatingSection(
                 PrimaryButton(
                     text = stringResource(R.string.now_playing_rate_submit),
                     onClick = onSubmitRating,
-                    enabled = state.rating != null && state.playedTrack != null,
+                    enabled = state.canSubmit,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
     }
+}
+
+@Preview(showBackground = true, heightDp = 800)
+@Composable
+private fun NowPlayingScreenPreview() {
+    val track = Track("1", "Orange", "Marvin Mellow, Robina", "Best of", 2025, null)
+    RadioappTheme {
+        NowPlayingScreen(
+            state = NowPlayingUiState(playedTrack = PlayedTrack(track, Instant.parse("2026-11-21T08:00:00Z")), rating = 4),
+            onRate = {},
+            onSubmitRating = {},
+            onSongRequestClick = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 800)
+@Composable
+private fun NowPlayingScreenNoTrackPreview() {
+    RadioappTheme { NowPlayingScreen(state = NowPlayingUiState(), onRate = {}, onSubmitRating = {}, onSongRequestClick = {}) }
 }

@@ -40,7 +40,7 @@ class SongRequestViewModel
             }
             viewModelScope.launch {
                 notificationSettings.notifyWhenRequestUpNext.collect { enabled ->
-                    state.update { it.copy(notifyWhenPlayed = enabled) }
+                    state.update { it.copy(notifyWhenUpNext = enabled) }
                 }
             }
             viewModelScope.launch { searchWhileTyping() }
@@ -83,11 +83,17 @@ class SongRequestViewModel
         /** Zurück-Pfeil und X im Suchfeld: Suche beenden. */
         fun onClearSearch() = onQueryChange("")
 
+        /** Ob gerade ein Wunsch gespeichert wird. Ein zweites Tippen in der Zeit wird ignoriert, sonst käme nach dem Erfolg noch ein Fehler. */
+        private var requesting = false
+
         /** Tippen auf einen Treffer schickt den Wunsch sofort ab. */
         fun onRequest(track: Track) {
+            if (requesting) return
+            requesting = true
             viewModelScope.launch {
                 songRequestRepository
                     .request(track.id)
+                    .also { requesting = false }
                     .onSuccess { backToStart(submitted = track) }
                     .onFailure { error ->
                         val message =
@@ -107,13 +113,18 @@ class SongRequestViewModel
         fun onSuggestionChange(suggestion: String) =
             state.update { it.copy(suggestion = suggestion.take(SongRequestRepository.MAX_SUGGESTION_LENGTH)) }
 
+        /** Ob gerade ein Vorschlag gespeichert wird. Ein zweites Tippen in der Zeit würde ihn doppelt anlegen. */
+        private var submittingSuggestion = false
+
         /** Ohne Text passiert nichts, der Button ist dann ohnehin deaktiviert. */
         fun submitSuggestion() {
             val suggestion = state.value.suggestion.trim()
-            if (suggestion.isEmpty()) return
+            if (suggestion.isEmpty() || submittingSuggestion) return
+            submittingSuggestion = true
             viewModelScope.launch {
                 songRequestRepository
                     .suggest(suggestion)
+                    .also { submittingSuggestion = false }
                     .onSuccess { backToStart(message = R.string.song_request_suggestion_sent) }
                     .onFailure { state.update { it.copy(message = R.string.song_request_suggestion_failed) } }
             }

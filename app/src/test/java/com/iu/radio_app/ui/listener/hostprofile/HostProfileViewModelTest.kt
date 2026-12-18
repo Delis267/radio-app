@@ -7,15 +7,14 @@ import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.iu.radio_app.MainDispatcherRule
 import com.iu.radio_app.R
-import com.iu.radio_app.data.radio.RadioRepository
+import com.iu.radio_app.data.radio.FakeRadioRepository
 import com.iu.radio_app.data.radio.SimulatedStation
 import com.iu.radio_app.data.radio.runningStation
 import com.iu.radio_app.data.radio.stoppedStation
+import com.iu.radio_app.data.rating.FakeRatingRepository
 import com.iu.radio_app.data.rating.RatingRepository
-import com.iu.radio_app.data.rating.StubRatingRepository
 import com.iu.radio_app.model.Rating
 import com.iu.radio_app.model.RatingTarget
-import com.iu.radio_app.model.Show
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -119,7 +118,7 @@ class HostProfileViewModelTest {
     fun `neuer Moderator ersetzt das Formular und setzt Sterne zurueck`() {
         viewModel.onRate(4)
 
-        program.currentShow.value = OTHER_SHOW
+        program.current.value = OTHER_SHOW
 
         assertThat(state.host?.id).isEqualTo(OTHER_SHOW.host.id)
         assertThat(state.rating).isNull()
@@ -129,7 +128,7 @@ class HostProfileViewModelTest {
     fun `gleicher Moderator behaelt die Eingaben`() {
         viewModel.onRate(4)
 
-        program.currentShow.value = SHOW.copy(title = "Neuer Titel")
+        program.current.value = SHOW.copy(title = "Neuer Titel")
 
         assertThat(state.rating).isEqualTo(4)
     }
@@ -138,7 +137,7 @@ class HostProfileViewModelTest {
     fun `Text im Feld sperrt den Wechsel, bis es leer ist`() {
         viewModel.onOpinionChange("Super")
 
-        program.currentShow.value = OTHER_SHOW
+        program.current.value = OTHER_SHOW
         assertThat(state.host?.id).isEqualTo(HOST.id)
 
         viewModel.onOpinionChange("")
@@ -149,7 +148,7 @@ class HostProfileViewModelTest {
     fun `Fokus im Feld sperrt den Wechsel, bis er weg ist`() {
         viewModel.onOpinionFocusChange(true)
 
-        program.currentShow.value = OTHER_SHOW
+        program.current.value = OTHER_SHOW
         assertThat(state.host?.id).isEqualTo(HOST.id)
 
         viewModel.onOpinionFocusChange(false)
@@ -232,10 +231,10 @@ class HostProfileViewModelTest {
             viewModel.submit()
             advanceTimeBy(HostProfileViewModel.CARD_HOLD + 1.seconds)
 
-            program.currentShow.value = OTHER_SHOW
+            program.current.value = OTHER_SHOW
             assertThat(state.submitted).isFalse()
 
-            program.currentShow.value = SHOW
+            program.current.value = SHOW
             assertThat(state.host?.id).isEqualTo(HOST.id)
             assertThat(state.submitted).isTrue()
         }
@@ -248,7 +247,7 @@ class HostProfileViewModelTest {
             viewModel.onRate(4)
             viewModel.onOpinionFocusChange(true)
             viewModel.submit()
-            program.currentShow.value = OTHER_SHOW
+            program.current.value = OTHER_SHOW
 
             advanceTimeBy(HostProfileViewModel.CARD_HOLD - 1.seconds)
             assertThat(state.host?.id).isEqualTo(HOST.id)
@@ -283,29 +282,6 @@ class HostProfileViewModelTest {
             assertThat(elisesRating?.comment).isEqualTo("Super Stimme")
             assertThat(ratings.myRating(RatingTarget.Moderation(SimulatedStation.TOM.id)).first()).isNull()
         }
-
-    private class FakeRadioRepository : RadioRepository by stoppedStation() {
-        override val currentShow = MutableStateFlow<Show?>(SHOW)
-    }
-
-    /** Speichert wie der Stub, lässt sich aber anhalten ([pending]) oder scheitern ([fail]). */
-    private class FakeRatingRepository(
-        private val stub: StubRatingRepository = StubRatingRepository(samples = emptyList()),
-    ) : RatingRepository by stub {
-        var pending: CompletableDeferred<Unit>? = null
-        var fail = false
-        var calls = 0
-
-        override suspend fun rate(
-            target: RatingTarget,
-            stars: Int,
-            comment: String?,
-        ): Result<Unit> {
-            calls++
-            pending?.await()
-            return if (fail) Result.failure(IllegalStateException("offline")) else stub.rate(target, stars, comment)
-        }
-    }
 
     private companion object {
         val HOST = SimulatedStation.ELISE

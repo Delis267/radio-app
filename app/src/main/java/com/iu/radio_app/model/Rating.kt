@@ -35,4 +35,15 @@ data class RatingSummary(
     /** `null`, solange es keine Bewertung gibt. */
     val average: Double?
         get() = if (count == 0) null else countByStars.entries.sumOf { (stars, n) -> stars * n }.toDouble() / count
+
+    /** Beide Zusammenfassungen zusammen, z. B. alle Sendungen einer Moderation. */
+    operator fun plus(other: RatingSummary): RatingSummary =
+        RatingSummary((countByStars.keys + other.countByStars.keys).associateWith { (countByStars[it] ?: 0) + (other.countByStars[it] ?: 0) })
+
+    companion object {
+        val EMPTY = RatingSummary(emptyMap())
+
+        /** Zählt [ratings] je Sternzahl. */
+        fun of(ratings: List<Rating>) = RatingSummary(ratings.groupingBy { it.stars }.eachCount())
+    }
 }

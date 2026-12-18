@@ -16,7 +16,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 /**
- * Datenquelle ohne Netzwerk für lokale Entwicklung (ADR 003). Später ersetzt durch Firestore.
+ * Datenquelle ohne Netzwerk für die Betriebsart Stubs (ADR 003), im Normalbetrieb gilt [FirestoreRatingRepository].
  * Neben den eigenen Bewertungen kennt sie [samples] anderer Hörer:innen, damit Zusammenfassungen
  * und Kommentare nicht leer sind. Die App startet mit [sampleRatings], Tests ohne Beispiele.
  */
@@ -39,15 +39,14 @@ class StubRatingRepository(
         stars: Int,
         comment: String?,
     ): Result<Unit> {
-        mine.update { it + (target to Rating(target,
-            "demo@radio.app", stars, comment, Clock.System.now())) }
+        mine.update { it + (target to Rating(target, "demo@radio.app", stars, comment, Clock.System.now())) }
         return Result.success(Unit)
     }
 
-    override fun summary(target: RatingTarget): Flow<RatingSummary> = all.map { ratings -> summaryOf(ratings.filter { it.target == target }) }
+    override fun summary(target: RatingTarget): Flow<RatingSummary> = all.map { ratings -> RatingSummary.of(ratings.filter { it.target == target }) }
 
     override fun summaries(targets: Set<RatingTarget>): Flow<Map<RatingTarget, RatingSummary>> =
-        all.map { ratings -> targets.associateWith { target -> summaryOf(ratings.filter { it.target == target }) } }
+        all.map { ratings -> targets.associateWith { target -> RatingSummary.of(ratings.filter { it.target == target }) } }
 
     override fun comments(hostId: String): Flow<List<Rating>> =
         all.map { ratings ->
@@ -55,8 +54,6 @@ class StubRatingRepository(
                 .filter { it.target == RatingTarget.Moderation(hostId) && it.comment != null }
                 .sortedByDescending { it.createdAt }
         }
-
-    private fun summaryOf(ratings: List<Rating>) = RatingSummary(ratings.groupingBy { it.stars }.eachCount())
 
     companion object {
         /** Beispielbewertungen für Moderationen und Sendungen des simulierten Senders, zeitlich vor [now]. */

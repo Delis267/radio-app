@@ -25,12 +25,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -45,7 +48,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.iu.radio_app.R
 import com.iu.radio_app.ui.listener.hostprofile.HostProfileRoute
 import com.iu.radio_app.ui.listener.nowplaying.NowPlayingRoute
-import com.iu.radio_app.ui.listener.requestplayed.RequestPlayedRoute
+import com.iu.radio_app.ui.listener.requestupnext.RequestUpNextRoute
 import com.iu.radio_app.ui.listener.show.ShowRoute
 import com.iu.radio_app.ui.listener.songrequest.SongRequestRoute
 import com.iu.radio_app.ui.login.LoginRoute
@@ -60,7 +63,11 @@ fun RadioAppRoot(viewModel: SessionViewModel = hiltViewModel()) {
     val session by viewModel.session.collectAsStateWithLifecycle()
     when (session) {
         Session.Unknown -> Unit
-        Session.SignedOut -> Scaffold(modifier = Modifier.fillMaxSize()) { padding -> LoginRoute(Modifier.padding(padding)) }
+        Session.SignedOut ->
+            Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
+                // Wie in MainNavigation: Platz für die Tastatur selbst lassen, sonst verdeckt sie Passwort und „Anmelden“
+                LoginRoute(Modifier.padding(padding).consumeWindowInsets(padding).imePadding())
+            }
         Session.Listener -> MainNavigation(TopLevelDestination.listenerTabs, isHost = false, onSignOut = viewModel::signOut)
         Session.Host -> MainNavigation(TopLevelDestination.moderatorTabs, isHost = true, onSignOut = viewModel::signOut)
     }
@@ -76,7 +83,8 @@ private fun MainNavigation(
     // Gemeinsamer Platz für Snackbars aller Screens, erscheint über der Navigationsleiste
     val snackbarHostState = remember { SnackbarHostState() }
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        // Test-Tags als Resource-ID, damit der E2E-Test (Maestro) die Tabs eindeutig findet, siehe [tabTestTag]
+        modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
         topBar = { TopBar(onSignOut) },
         bottomBar = { BottomBar(tabs, backStack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -114,7 +122,7 @@ private fun MainNavigation(
                     },
             )
             // Über allen Tabs, daher außerhalb von NavDisplay. Nur Hörer:innen wünschen sich Titel
-            if (!isHost) RequestPlayedRoute(modifier = Modifier.align(Alignment.TopCenter))
+            if (!isHost) RequestUpNextRoute(modifier = Modifier.align(Alignment.TopCenter))
         }
     }
 }
@@ -170,8 +178,15 @@ private fun BottomBar(
                         )
                     },
                     colors = itemColors,
+                    modifier = Modifier.testTag(tabTestTag(tab)),
                 )
             }
         }
     }
 }
+
+/**
+ * Fester Test-Tag eines Tabs, z. B. `tab_moderator_profile`. Der E2E-Test tippt darüber auf den Tab,
+ * weil Texte wie „Moderation“ auch auf Screens vorkommen (Bewertungskarte auf „Live“).
+ */
+internal fun tabTestTag(tab: TopLevelDestination) = "tab_${tab.name.lowercase()}"

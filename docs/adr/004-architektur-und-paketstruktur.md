@@ -2,12 +2,13 @@
 Wir folgen Googles empfohlener App-Architektur mit UI- und Datenschicht.
 Die UI hängt von der Datenschicht ab, nie umgekehrt. Ein Gradle-Modul `app`.
 
-![Schichten der App](src/architektur.png)
+![Schichten der App](../diagrams/architektur.png)
 
 ```
 app/src/main/java/com/iu/radio_app/
 ├── MainActivity.kt
-├── model/                Domänenmodell: Track, Show, SongRequest, Rating, User
+├── RadioApp.kt           Application-Klasse für Hilt
+├── model/                Domänenmodell: Track, Show, SongRequest, SongSuggestion, Rating, ModerationSummary, User
 ├── ui/
 │   ├── theme/
 │   ├── components/       Wiederverwendbare Composables, z. B. Sternbewertung, Titelzeile
@@ -18,6 +19,8 @@ app/src/main/java/com/iu/radio_app/
 │   └── moderator/
 │       └── <feature>/    Screen, ViewModel, UiState
 └── data/
+    ├── coroutines/       @ApplicationScope für Arbeit im Hintergrund
+    ├── firebase/         Firestore und Auth für alle Firestore-Repositories
     └── <topic>/          <Topic>Repository (Interface), Stub-/Firestore-Implementierung, ggf. DTOs
 ```
 

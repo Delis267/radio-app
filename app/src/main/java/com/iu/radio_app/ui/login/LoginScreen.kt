@@ -2,12 +2,16 @@ package com.iu.radio_app.ui.login
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -53,14 +57,35 @@ fun LoginScreen(
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Abstände aus Figma (Login_01). Gleich große Flächen über und unter der Maske halten sie vertikal mittig.
+    // Mindestens so hoch wie der sichtbare Platz, damit die Flächen wachsen. Verkleinert die Tastatur den Platz,
+    // schrumpfen sie, und reicht es dann nicht, lässt sich scrollen, sodass Passwort und „Anmelden“ erreichbar bleiben.
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        LoginForm(
+            state = state,
+            onEmailChange = onEmailChange,
+            onPasswordChange = onPasswordChange,
+            onSignIn = onSignIn,
+            modifier = Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+        )
+    }
+}
+
+@Composable
+private fun LoginForm(
+    state: LoginUiState,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val fieldColors =
         TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         )
-    // Abstände aus Figma (Login_01). Gleich große Flächen über und unter der Maske halten sie vertikal mittig
     Column(
-        modifier = modifier.fillMaxSize().padding(horizontal = 24.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {

@@ -5,6 +5,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNull
 import com.iu.radio_app.model.Rating
+import com.iu.radio_app.model.RatingSummary
 import com.iu.radio_app.model.RatingTarget
 import org.junit.Test
 import kotlin.time.Instant
@@ -75,7 +76,7 @@ class RatingDocumentTest {
         val ratings =
             listOf(4, 4, 2).map { Rating(RatingTarget.Song("a"), null, it, null, createdAt) }
 
-        val summary = RatingDocument.summaryOf(ratings)
+        val summary = RatingSummary.of(ratings)
 
         assertThat(summary.countByStars).isEqualTo(mapOf(4 to 2, 2 to 1))
         assertThat(summary.average).isEqualTo(10.0 / 3)

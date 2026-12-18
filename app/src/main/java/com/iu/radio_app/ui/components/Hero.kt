@@ -75,7 +75,21 @@ fun HeroSupportingText(
     Text(text, modifier = modifier, color = HeroSupporting, style = MaterialTheme.typography.bodySmall)
 }
 
-/** Markierung über dem [HeroTitle] mit pulsierendem Punkt. Default ohne [text]: Live */
+/** Beschriftung über dem [HeroTitle] in Großbuchstaben, z. B. „Beliebteste Sendung“. Für etwas, das gerade läuft, [LiveTag]. */
+@Composable
+fun HeroLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text.uppercase(),
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.inversePrimary,
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp),
+    )
+}
+
+/** [HeroLabel] mit pulsierendem Punkt, nur für etwas, das gerade läuft. Default ohne [text]: Live */
 @Composable
 fun LiveTag(
     modifier: Modifier = Modifier,
@@ -96,11 +110,7 @@ fun LiveTag(
         label = "dotAlpha",
     )
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            (text ?: stringResource(R.string.live_tag_default)).uppercase(),
-            color = color,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp),
-        )
+        HeroLabel(text ?: stringResource(R.string.live_tag_default))
         Spacer(Modifier.width(8.dp))
         // graphicsLayer: Alpha wird nur beim Zeichnen gelesen, die Animation löst keine Recomposition aus
         Box(Modifier.size(6.dp).graphicsLayer { alpha = dotAlpha }.background(color, CircleShape))
@@ -135,5 +145,13 @@ private fun HeroWithoutLinePreview() {
 private fun LiveTagWithTextPreview() {
     RadioappTheme {
         HeroContainer { LiveTag(text = "Aktuelle Sendung") }
+    }
+}
+
+@Preview
+@Composable
+private fun HeroLabelPreview() {
+    RadioappTheme {
+        HeroContainer { HeroLabel("Beliebteste Sendung") }
     }
 }

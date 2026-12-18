@@ -43,13 +43,26 @@
     <string name="sort_chip_action">Sortierung wechseln</string>
     <!-- Platznummer in einer Rangliste, z. B. „1.“ -->
     <string name="track_rank">%1$d.</string>
+    <!-- Uhrzeit, z. B. „09:05 Uhr“ -->
+    <string name="clock_time">%1$s Uhr</string>
+    <!-- Zeitraum, z. B. „06:00 – 12:00 Uhr“ -->
+    <string name="time_range">%1$s – %2$s Uhr</string>
+    <string name="host_photo_description">Foto von %1$s</string>
+    <!-- Aktionen in der Snackbar (MessageSnackbar) -->
+    <string name="snackbar_retry">Erneut versuchen</string>
+    <string name="snackbar_undo">Rückgängig</string>
+    <!-- Hinter dem Durchschnitt, z. B. „4,2 /5“ -->
+    <string name="rating_scale">/5</string>
+    <plurals name="rating_votes">
+        <item quantity="one">%1$d Stimme</item>
+        <item quantity="other">%1$d Stimmen</item>
+    </plurals>
     <plurals name="rating_star">
         <item quantity="one">Mit %1$d Stern bewerten</item>
         <item quantity="other">Mit %1$d Sternen bewerten</item>
     </plurals>
 
     <!-- Moderation -->
-    <string name="host_photo_description">Foto von %1$s</string>
     <string name="host_about">Über %1$s</string>
     <string name="host_feedback_title">Gefällt dir der Stil von %1$s?</string>
     <string name="host_feedback_subtitle">Unsere Moderator:innen freuen sich über dein Feedback</string>
@@ -60,7 +73,6 @@
     <string name="host_thanks_text">Deine Bewertung wurde gespeichert. Dein Feedback hilft unseren Moderator:innen dabei das Programm zu verbessern.</string>
     <string name="host_rating_failed">Bewertung konnte nicht gespeichert werden</string>
     <string name="host_change_opinion">Meinung ändern</string>
-    <string name="snackbar_retry">Erneut versuchen</string>
 
     <!-- Songwunsch -->
     <string name="song_request_search_placeholder">Artist oder Songtitel</string>
@@ -68,7 +80,6 @@
     <string name="song_request_search_clear">Eingabe löschen</string>
     <string name="song_request_open_requests">Offene Wünsche</string>
     <string name="song_request_no_open_requests">Du hast noch keine offenen Wünsche</string>
-    <string name="song_request_time">%1$s Uhr</string>
     <plurals name="song_request_hits">
         <item quantity="one">%1$d Treffer</item>
         <item quantity="other">%1$d Treffer</item>
@@ -82,9 +93,10 @@
     <string name="song_request_suggestion_text">Schreib uns gerne den Interpreten und den Namen des Songs und wir prüfen, ob wir ihn ins Programm aufnehmen können</string>
     <string name="song_request_suggestion_placeholder">Interpret, Songtitel</string>
     <string name="song_request_suggestion_submit">Vorschlag einreichen</string>
-    <!-- Prototyp: Rückmeldung als Toast -->
+    <!-- Bestätigung nach dem Wunsch -->
     <string name="song_request_sent">Dein Songwunsch wurde eingereicht</string>
     <string name="song_request_back">Zurück zu deinen Songwünschen</string>
+    <!-- Rückmeldungen als Snackbar -->
     <string name="song_request_already_requested">Diesen Song hast du dir schon gewünscht</string>
     <string name="song_request_failed">Songwunsch konnte nicht eingereicht werden</string>
     <string name="song_request_search_failed">Suche fehlgeschlagen. Bitte später erneut versuchen.</string>
@@ -109,10 +121,6 @@
 
     <!-- Moderation (Sicht der Moderator:in) -->
     <string name="moderator_profile_title">Deine Moderation</string>
-    <plurals name="moderator_profile_votes">
-        <item quantity="one">%1$d Stimme</item>
-        <item quantity="other">%1$d Stimmen</item>
-    </plurals>
     <plurals name="moderator_profile_stars">
         <item quantity="one">%1$d Stern</item>
         <item quantity="other">%1$d Sterne</item>
@@ -141,27 +149,32 @@
     <string name="moderator_requests_suggestions">Neue Songvorschläge</string>
     <string name="moderator_requests_no_suggestions">Aktuell keine Songvorschläge vorhanden</string>
     <string name="moderator_requests_suggestion_removed">Vorschlag gelöscht</string>
+    <string name="moderator_requests_suggestion_delete_failed">Vorschlag konnte nicht gelöscht werden</string>
     <string name="moderator_requests_delete">Löschen</string>
-    <string name="snackbar_undo">Rückgängig</string>
     <!-- Steht unter der Anzahl, die Zahl selbst ist ein eigener Text -->
     <plurals name="moderator_requests_count">
         <item quantity="one">Wunsch</item>
         <item quantity="other">Wünsche</item>
     </plurals>
+
+    <!-- Sendungen (Sicht der Moderator:in) -->
     <string name="moderator_shows_title">Deine Sendungen</string>
     <string name="moderator_shows_top">Beliebteste Sendung</string>
     <string name="moderator_shows_none">Noch keine Sendungen</string>
     <string name="moderator_shows_empty">Noch keine Sendungen vorhanden</string>
-    <!-- Sortierung -->
+    <!-- Stimmen hinter dem Durchschnitt im Kopfbereich, z. B. „· 12 Stimmen“ -->
+    <string name="moderator_shows_top_votes">· %1$s</string>
+    <!-- Sortierung der Sendungen -->
     <string name="moderator_shows_votes">Stimmen</string>
     <string name="moderator_shows_rating">Rating</string>
 
     <!-- Live (Sicht der Moderator:in) -->
-    <string name="moderator_live_ratings_title">Bewertungen</string>
-    <string name="moderator_live_playlist_rating">Aktuelle Playlist</string>
+    <string name="moderator_live_tag">Jetzt läuft</string>
+    <string name="moderator_live_ratings_title">Deine Bewertungen</string>
+    <!-- Durchschnitt über alle eigenen Sendungen -->
+    <string name="moderator_live_shows_rating">Deine Sendungen</string>
     <string name="moderator_live_moderation_rating">Moderation</string>
-    <string name="moderator_live_rating_scale">/5</string>
     <string name="moderator_live_top_requests_title">Häufigste Songwünsche</string>
     <string name="moderator_live_no_show">Aktuell keine Sendung</string>
-    <string name="moderator_live_show_time_format">%1$d - %2$d Uhr</string>
+    <string name="moderator_live_no_requests">Aktuell keine Songwünsche vorhanden</string>
 </resources>
