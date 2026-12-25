@@ -58,7 +58,7 @@ class ModeratorProfileViewModelTest {
         }
 
     @Test
-    fun `Sortier-Button schaltet zwischen Datum und Rating um, beides absteigend`() =
+    fun `Kriterium und Richtung lassen sich unabhaengig umschalten`() =
         runTest {
             // Gleich viele Sterne wie NEW, aber älter als OLD
             val bestOld = NEW.copy(createdAt = Instant.parse("2026-10-28T09:00:00Z"))
@@ -70,7 +70,16 @@ class ModeratorProfileViewModelTest {
             assertThat(viewModel.uiState.value.sort).isEqualTo(CommentSort.RATING)
             assertThat(viewModel.uiState.value.sortedComments).containsExactly(NEW, bestOld, OLD)
 
+            viewModel.onToggleDirection()
+            assertThat(viewModel.uiState.value.sort).isEqualTo(CommentSort.RATING)
+            // Schlechteste zuerst, bei gleicher Sternzahl weiter die neueren
+            assertThat(viewModel.uiState.value.sortedComments).containsExactly(OLD, NEW, bestOld)
+
             viewModel.onToggleSort()
+            assertThat(viewModel.uiState.value.sort).isEqualTo(CommentSort.DATE)
+            assertThat(viewModel.uiState.value.sortedComments).containsExactly(bestOld, OLD, NEW)
+
+            viewModel.onToggleDirection()
             assertThat(viewModel.uiState.value.sortedComments).containsExactly(NEW, OLD, bestOld)
         }
 
